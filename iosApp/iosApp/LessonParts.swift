@@ -116,7 +116,7 @@ struct BodyText: View {
 }
 
 /// A bold word inside a BodyText.
-func bold(_ string: String) -> Text { Text(string).font(AppFont.make(15, weight: 700)) }
+func strong(_ string: String) -> Text { Text(string).font(AppFont.make(15, weight: 700)) }
 
 struct SmallText: View {
     let text: String

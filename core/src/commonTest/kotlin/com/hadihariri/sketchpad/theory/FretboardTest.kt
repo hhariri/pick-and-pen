@@ -18,7 +18,7 @@ class FretboardTest {
     }
 
     @Test
-    fun `blues scale is minor on the root, even in a major key`() {
+    fun `blues scale is minor on the root - even in a major key`() {
         assertEquals("A C D Eb E G", names(Key.major("A"), ScaleChoice.BLUES))
         assertEquals("E G A Bb B D", names(Key.minor("E"), ScaleChoice.BLUES))
     }

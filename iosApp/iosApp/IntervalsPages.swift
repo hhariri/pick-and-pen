@@ -51,7 +51,7 @@ private struct OneFretOneStep: View {
             }
             SmallText(tapped.map { "Fret \($0): \(noteName(midiAt(lowE, $0))). Tap any fret to hear it." } ?? "Tap any fret to hear it.")
         }
-        BodyText(Text("Every fret raises the note by the smallest step there is. Twelve steps later you're back on E, just higher. That's an ") + bold("octave") + Text("."))
+        BodyText(Text("Every fret raises the note by the smallest step there is. Twelve steps later you're back on E, just higher. That's an ") + strong("octave") + Text("."))
         HStack(spacing: 8) {
             PlayButton("Walk up the string", highlighted: true) { player.sequence((0...12).map { midiAt(lowE, $0) }, gap: 0.26) }
             PlayButton("Open, then 12th") { player.sequence([midiAt(lowE, 0), midiAt(lowE, 12)], gap: 0.7) }

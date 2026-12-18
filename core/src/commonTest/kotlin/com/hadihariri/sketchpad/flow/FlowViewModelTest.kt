@@ -89,7 +89,7 @@ class FlowViewModelTest {
     }
 
     @Test
-    fun `changing feel clears the progression, picking the same feel keeps it`() {
+    fun `changing feel clears the progression - picking the same feel keeps it`() {
         val vm = FlowViewModel()
         vm.chooseFeel(Feel.SAD)
         vm.changeTempo(80)
@@ -113,7 +113,7 @@ class FlowViewModelTest {
     }
 
     @Test
-    fun `sections can be added, moved and removed`() {
+    fun `sections can be added and moved and removed`() {
         val vm = FlowViewModel()
         vm.chooseFeel(Feel.UPLIFTING)
         vm.chooseProgression(StarterProgressions.forFeel(Feel.UPLIFTING).first())

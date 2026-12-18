@@ -73,7 +73,7 @@ private struct TakeApart: View {
                 }
             }
         }
-        BodyText(Text("Six strings, but only ") + bold("three notes") + Text(": E, G# and B. The rest are the same notes again, higher or lower."))
+        BodyText(Text("Six strings, but only ") + strong("three notes") + Text(": E, G# and B. The rest are the same notes again, higher or lower."))
         HStack(spacing: 8) {
             PlayButton("Each string") { player.sequence(e.midi.ints, gap: 0.32) }
             PlayButton("Only the three", highlighted: true) { player.together([40, 47, 56]) }

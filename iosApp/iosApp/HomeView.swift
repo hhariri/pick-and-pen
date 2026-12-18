@@ -106,9 +106,11 @@ private struct SkillCard: View {
                         .frame(width: 32, height: 32)
                         .background(colour, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                     Text(title).font(AppFont.titleMedium).foregroundStyle(Stage.text)
+                        .lineLimit(1).minimumScaleFactor(0.75)
                     Spacer(minLength: 0)
                     if action == nil {
                         Text("Soon").font(AppFont.labelMedium).foregroundStyle(Stage.subtleText)
+                            .fixedSize()
                     }
                 }
                 Text(blurb).font(AppFont.bodySmall).foregroundStyle(Stage.subtleText)

@@ -17,7 +17,7 @@ class DistanceTest {
     }
 
     @Test
-    fun `the 5th fret of a string is the next open string, except G to B`() {
+    fun `the 5th fret of a string is the next open string - except G to B`() {
         for (s in 0..4) {
             val gap = Tuning.gapToNext(s)
             assertEquals(Tuning.midi(s + 1, 0), Tuning.midi(s, gap))

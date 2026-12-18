@@ -11,7 +11,7 @@ class ChordShapeTest {
     private val a7 = Chord(Note.parse("A"), ChordQuality.DOMINANT7)
 
     @Test
-    fun `every open shape really is its chord, with the root lowest`() {
+    fun `every open shape really is its chord - with the root lowest`() {
         OpenShapes.all.forEach { shape ->
             val jobs = shape.sounding.map { it.interval }
             assertTrue(null !in jobs, "${shape.chord} ${shape.code} has a note outside the chord")

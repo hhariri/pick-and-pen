@@ -14,7 +14,7 @@ class TheoryTest {
     }
 
     @Test
-    fun `D major is spelled with sharps, not flats`() {
+    fun `D major is spelled with sharps - not flats`() {
         assertEquals("D E F# G A B C#", Key.major("D").scale.joinToString(" "))
     }
 

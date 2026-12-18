@@ -83,7 +83,7 @@ class MidiWriterTest {
     }
 
     @Test
-    fun `fingerpicking exports too, and names make sense`() {
+    fun `fingerpicking exports too and names make sense`() {
         val file = parse(MidiWriter.write(song(PlayStyle.FINGERPICK)))
         assertTrue(file.noteOns.count { it == 1 } > 0)
         assertEquals("song-sketchpad-a-minor-100bpm.mid", MidiWriter.fileName(song()))
