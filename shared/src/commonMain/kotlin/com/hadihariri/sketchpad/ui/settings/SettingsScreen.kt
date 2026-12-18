@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hadihariri.sketchpad.audio.Sound
 import com.hadihariri.sketchpad.settings.GuitarSound
+import com.hadihariri.sketchpad.settings.PlaybackSpeed
 import com.hadihariri.sketchpad.settings.Handedness
 import com.hadihariri.sketchpad.settings.Settings
 import com.hadihariri.sketchpad.settings.SettingsViewModel
@@ -47,6 +48,7 @@ fun SettingsScreen(viewModel: SettingsViewModel, sound: Sound, onBack: () -> Uni
         settings = settings,
         onHandedness = viewModel::setHandedness,
         onGuitarSound = viewModel::setGuitarSound,
+        onPlaybackSpeed = viewModel::setPlaybackSpeed,
         onHear = { sound.play(Key.minor("A").diatonicChords().first().chord) },
         onBack = onBack,
     )
@@ -61,6 +63,7 @@ fun SettingsContent(
     settings: Settings,
     onHandedness: (Handedness) -> Unit,
     onGuitarSound: (GuitarSound) -> Unit,
+    onPlaybackSpeed: (PlaybackSpeed) -> Unit,
     onHear: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -106,6 +109,25 @@ fun SettingsContent(
                 // quick tap straight after switching may still play the previous guitar.
                 PillButton("Hear it", onClick = onHear)
             }
+        }
+        Spacer(Modifier.height(14.dp))
+        GlassPanel {
+            SectionLabel("Playback speed")
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "How quickly chords and notes follow each other in the lessons and in the chord previews. Your song's own tempo stays as you set it.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = SketchpadColours.subtleText,
+            )
+            Spacer(Modifier.height(14.dp))
+            SegmentedChoice(
+                options = PlaybackSpeed.entries,
+                selected = settings.playbackSpeed,
+                label = { it.label },
+                onSelect = onPlaybackSpeed,
+            )
+            Spacer(Modifier.height(12.dp))
+            Text(settings.playbackSpeed.description, style = MaterialTheme.typography.bodyMedium, color = SketchpadColours.text)
         }
     }
 }

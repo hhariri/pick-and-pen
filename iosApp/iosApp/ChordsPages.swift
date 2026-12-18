@@ -278,7 +278,7 @@ private struct HearItInASong: View {
             if looping {
                 model.sound.stop()
             } else {
-                model.sound.loop(chords: loop, tempo: 84, pattern: learning.ringPattern())
+                model.sound.loop(chords: loop, tempo: model.sound.pace.previewTempo(tempo: 84), pattern: learning.ringPattern())
             }
         }
         BodyText("Three of these chords have a 3. Am has a b3, and that's the bar where the loop turns darker.")

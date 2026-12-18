@@ -27,7 +27,7 @@ struct ProgressionStepView: View {
                             playing = progression
                             model.sound.loop(
                                 chords: Music.shared.chords(progression: progression, key: key),
-                                tempo: song.tempo,
+                                tempo: model.sound.pace.previewTempo(tempo: song.tempo),
                                 pattern: Music.shared.rhythm(song: song)
                             )
                         },

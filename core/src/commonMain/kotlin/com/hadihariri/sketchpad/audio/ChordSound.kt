@@ -1,6 +1,7 @@
 package com.hadihariri.sketchpad.audio
 
 import com.hadihariri.sketchpad.settings.GuitarSound
+import com.hadihariri.sketchpad.settings.PlaybackSpeed
 import com.hadihariri.sketchpad.song.RhythmPattern
 import com.hadihariri.sketchpad.song.RhythmPatterns
 import com.hadihariri.sketchpad.theory.Chord
@@ -28,6 +29,8 @@ data class LoopInfo(val bars: Int, val barMillis: Long, val startedAt: TimeMark)
  */
 interface Sound {
     val looping: StateFlow<LoopInfo?>
+    /** The Playback speed from Settings, for anything that plays sounds one after another. */
+    val pace: PlaybackSpeed get() = PlaybackSpeed.NORMAL
     fun play(chord: Chord)
     /** Plucks one note on top of whatever is playing, without stopping a loop. */
     fun playNote(midi: Int)
@@ -63,6 +66,9 @@ class ChordSound(private val files: SampleFiles) : Sound {
 
     private val _looping = MutableStateFlow<LoopInfo?>(null)
     override val looping: StateFlow<LoopInfo?> = _looping.asStateFlow()
+
+    /** Set from Settings, like the guitar. */
+    override var pace: PlaybackSpeed = PlaybackSpeed.NORMAL
 
     // Sample sets already read from disk, so switching back and forth in Settings is instant.
     private val loaded = HashMap<GuitarSound, GuitarSampler>()

@@ -85,7 +85,7 @@ fun ProgressionStep(
                 onPick = {
                     onProgressionChosen(progression)
                     playing = progression
-                    sound.loop(progression.chordsIn(key), song.tempo)
+                    sound.loop(progression.chordsIn(key), sound.pace.previewTempo(song.tempo))
                 },
                 onStop = {
                     playing = null

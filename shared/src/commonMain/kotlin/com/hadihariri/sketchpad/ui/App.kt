@@ -59,6 +59,7 @@ fun App(storage: AppStorage) {
 
         // Load whichever guitar is picked in Settings, now and whenever it changes.
         LaunchedEffect(settings.guitarSound) { sound.useGuitar(settings.guitarSound) }
+        LaunchedEffect(settings.playbackSpeed) { sound.pace = settings.playbackSpeed }
 
         // Which lessons you've finished, so Home knows what's next.
         val done by storage.learning.done.collectAsStateWithLifecycle(emptySet())

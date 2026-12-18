@@ -46,6 +46,9 @@ final class LessonPlayer {
 
     init(sound: ChordSound) { self.sound = sound }
 
+    /// The Playback speed from Settings: every gap below is scaled by it.
+    private var pace: Double { Double(sound.pace.factor) }
+
     func note(_ midi: Int) {
         task?.cancel()
         sound.playNote(midi: Int32(midi))
@@ -56,7 +59,7 @@ final class LessonPlayer {
         run {
             for m in midi {
                 self.sound.playNote(midi: Int32(m))
-                try await pause(gap)
+                try await pause(gap * self.pace)
             }
         }
     }
@@ -72,7 +75,7 @@ final class LessonPlayer {
         run {
             for chord in chords {
                 self.sound.strum(midiNotes: chord.sorted().kotlin)
-                try await pause(gap)
+                try await pause(gap * self.pace)
             }
         }
     }
@@ -80,8 +83,8 @@ final class LessonPlayer {
     /// [first] on its own, then [second] on its own, then both together.
     func thenTogether(_ first: Int, _ second: Int) {
         run {
-            self.sound.playNote(midi: Int32(first)); try await pause(0.6)
-            self.sound.playNote(midi: Int32(second)); try await pause(0.8)
+            self.sound.playNote(midi: Int32(first)); try await pause(0.6 * self.pace)
+            self.sound.playNote(midi: Int32(second)); try await pause(0.8 * self.pace)
             self.sound.strum(midiNotes: [first, second].sorted().kotlin)
         }
     }

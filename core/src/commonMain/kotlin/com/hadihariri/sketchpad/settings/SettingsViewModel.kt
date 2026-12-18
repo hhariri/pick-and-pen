@@ -28,4 +28,8 @@ class SettingsViewModel(private val repository: SettingsRepository) : ViewModel(
     fun setGuitarSound(sound: GuitarSound) {
         viewModelScope.launch { repository.setGuitarSound(sound) }
     }
+
+    fun setPlaybackSpeed(speed: PlaybackSpeed) {
+        viewModelScope.launch { repository.setPlaybackSpeed(speed) }
+    }
 }

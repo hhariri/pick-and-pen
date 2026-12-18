@@ -45,7 +45,7 @@ class SketchpadApp {
 
     init {
         // Load whichever guitar is picked in Settings, now and whenever it changes.
-        scope.launch { settings.settings.collect { sound.useGuitar(it.guitarSound) } }
+        scope.launch { settings.settings.collect { sound.useGuitar(it.guitarSound); sound.pace = it.playbackSpeed } }
     }
 
     /** The flow's state right now: which step, and the song so far. */

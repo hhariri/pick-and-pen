@@ -35,7 +35,7 @@ struct StructureStepView: View {
                                 playing = .chorus(suggestion)
                                 model.sound.loop(
                                     chords: Music.shared.chords(progression: suggestion, key: key),
-                                    tempo: song.tempo,
+                                    tempo: model.sound.pace.previewTempo(tempo: song.tempo),
                                     pattern: Music.shared.rhythm(song: song)
                                 )
                             },

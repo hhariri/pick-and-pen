@@ -74,7 +74,7 @@ class LessonPlayer(private val sound: Sound, private val scope: CoroutineScope) 
     /** One note after another. */
     fun sequence(midi: List<Int>, gapMillis: Long = 420) {
         job?.cancel()
-        job = scope.launch { midi.forEach { sound.playNote(it); delay(gapMillis) } }
+        job = scope.launch { midi.forEach { sound.playNote(it); delay(sound.pace.gap(gapMillis)) } }
     }
 
     /** Strummed together. */
@@ -83,15 +83,15 @@ class LessonPlayer(private val sound: Sound, private val scope: CoroutineScope) 
     /** Several chords, strummed one after another. */
     fun strums(chords: List<List<Int>>, gapMillis: Long = 1400) {
         job?.cancel()
-        job = scope.launch { chords.forEach { sound.strum(it.sorted()); delay(gapMillis) } }
+        job = scope.launch { chords.forEach { sound.strum(it.sorted()); delay(sound.pace.gap(gapMillis)) } }
     }
 
     /** [first] on its own, then [second] on its own, then both together. */
     fun thenTogether(first: Int, second: Int) {
         job?.cancel()
         job = scope.launch {
-            sound.playNote(first); delay(600)
-            sound.playNote(second); delay(800)
+            sound.playNote(first); delay(sound.pace.gap(600))
+            sound.playNote(second); delay(sound.pace.gap(800))
             sound.strum(listOf(first, second).sorted())
         }
     }

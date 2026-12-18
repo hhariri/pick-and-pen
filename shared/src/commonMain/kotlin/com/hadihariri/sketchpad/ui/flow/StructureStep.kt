@@ -105,7 +105,7 @@ fun StructureStep(
                 onPick = {
                     onChorusChosen(suggestion)
                     playing = Playing.Chorus(suggestion)
-                    sound.loop(suggestion.chordsIn(key), song.tempo, song.rhythm)
+                    sound.loop(suggestion.chordsIn(key), sound.pace.previewTempo(song.tempo), song.rhythm)
                 },
                 onStop = { sound.stop() },
             )

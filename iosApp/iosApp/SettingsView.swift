@@ -45,6 +45,22 @@ struct SettingsView: View {
             } footer: {
                 Text("Three recorded acoustic guitars. Pick the one you like; the whole app uses it.")
             }
+
+            SwiftUI.Section {
+                Picker("Playback speed", selection: playbackSpeed) {
+                    ForEach(Music.shared.playbackSpeeds(), id: \.self) { option in
+                        Text(option.label).tag(option)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .listRowBackground(Stage.glass)
+                Text(settings.playbackSpeed.description_)
+                    .listRowBackground(Stage.glass)
+            } header: {
+                Text("Playback speed")
+            } footer: {
+                Text("How quickly chords and notes follow each other in the lessons and in the chord previews. Your song's own tempo stays as you set it.")
+            }
         }
         .scrollContentBackground(.hidden)
         .stageBackground()
@@ -54,6 +70,10 @@ struct SettingsView: View {
     // Two-way connections for the pickers: they read the settings, and write through the view model.
     private var handedness: Binding<Handedness> {
         Binding(get: { model.settings.handedness }, set: { model.settingsModel.setHandedness(handedness: $0) })
+    }
+
+    private var playbackSpeed: Binding<PlaybackSpeed> {
+        Binding(get: { model.settings.playbackSpeed }, set: { model.settingsModel.setPlaybackSpeed(speed: $0) })
     }
 
     private var guitarSound: Binding<GuitarSound> {

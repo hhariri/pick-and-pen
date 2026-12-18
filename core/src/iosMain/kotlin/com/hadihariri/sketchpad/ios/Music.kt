@@ -3,6 +3,7 @@ package com.hadihariri.sketchpad.ios
 import com.hadihariri.sketchpad.audio.LoopRenderer
 import com.hadihariri.sketchpad.export.MidiWriter
 import com.hadihariri.sketchpad.settings.GuitarSound
+import com.hadihariri.sketchpad.settings.PlaybackSpeed
 import com.hadihariri.sketchpad.settings.Handedness
 import com.hadihariri.sketchpad.song.ChorusSuggestions
 import com.hadihariri.sketchpad.song.ChordExplained
@@ -256,6 +257,8 @@ object Music {
     fun handednessOptions(): List<Handedness> = Handedness.entries
 
     fun guitarSounds(): List<GuitarSound> = GuitarSound.entries
+
+    fun playbackSpeeds(): List<PlaybackSpeed> = PlaybackSpeed.entries
 
     /** The chord Settings plays so you can compare the guitars: A minor. */
     fun sampleChord(): Chord = homeChord(Key.minor("A"))

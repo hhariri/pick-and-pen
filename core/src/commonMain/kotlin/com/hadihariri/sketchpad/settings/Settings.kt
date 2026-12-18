@@ -22,10 +22,32 @@ enum class GuitarSound(val label: String, val description: String, val folder: S
     FULL("Full", "FatBoy. Big, and rings the longest.", "fatboy"),
 }
 
+/**
+ * How much time the app leaves between chords and notes it plays one after another: in the lessons,
+ * and in the chord previews while you compose. [factor] scales the gaps; Relaxed is the original pace.
+ * Your song's own tempo, and what you export, never change.
+ */
+enum class PlaybackSpeed(val label: String, val description: String, val factor: Float) {
+    RELAXED("Relaxed", "Plenty of time to hear each chord ring out.", 1f),
+    NORMAL("Normal", "A steady pace that keeps things moving.", 0.7f),
+    QUICK("Quick", "Chords follow each other closely.", 0.5f);
+
+    /** A gap between two sounds, in milliseconds, at this speed. */
+    fun gap(millis: Long): Long = (millis * factor).toLong()
+
+    /** The tempo to preview chords at: faster than [tempo] by this speed, capped at [MAX_PREVIEW_TEMPO]. */
+    fun previewTempo(tempo: Int): Int = (tempo / factor).toInt().coerceAtMost(MAX_PREVIEW_TEMPO)
+
+    companion object {
+        const val MAX_PREVIEW_TEMPO = 200
+    }
+}
+
 /** Every setting in one place. Add a field here when a new setting comes along. */
 data class Settings(
     val handedness: Handedness = Handedness.RIGHT,
     val guitarSound: GuitarSound = GuitarSound.WARM,
+    val playbackSpeed: PlaybackSpeed = PlaybackSpeed.NORMAL,
 )
 
 /**
@@ -43,6 +65,8 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
                 ?: Handedness.RIGHT,
             guitarSound = prefs[GUITAR_SOUND]?.let { saved -> GuitarSound.entries.firstOrNull { it.name == saved } }
                 ?: GuitarSound.WARM,
+            playbackSpeed = prefs[PLAYBACK_SPEED]?.let { saved -> PlaybackSpeed.entries.firstOrNull { it.name == saved } }
+                ?: PlaybackSpeed.NORMAL,
         )
     }
 
@@ -54,8 +78,13 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { it[GUITAR_SOUND] = sound.name }
     }
 
+    suspend fun setPlaybackSpeed(speed: PlaybackSpeed) {
+        dataStore.edit { it[PLAYBACK_SPEED] = speed.name }
+    }
+
     private companion object {
         val HANDEDNESS = stringPreferencesKey("handedness")
         val GUITAR_SOUND = stringPreferencesKey("guitar_sound")
+        val PLAYBACK_SPEED = stringPreferencesKey("playback_speed")
     }
 }

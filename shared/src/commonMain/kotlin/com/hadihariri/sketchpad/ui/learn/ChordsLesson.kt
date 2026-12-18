@@ -271,7 +271,7 @@ private fun HearItInASong(sound: Sound, onOpenCompose: () -> Unit) {
         loop.forEachIndexed { i, c -> RecipeRow(c, { sound.play(c) }, highlighted = bar == i) }
     }
     PlayButton(if (looping != null) "Stop" else "Play the loop", {
-        if (looping != null) sound.stop() else sound.loop(loop, tempo = 84)
+        if (looping != null) sound.stop() else sound.loop(loop, tempo = sound.pace.previewTempo(84))
     }, Modifier.fillMaxWidth(), highlighted = true)
     Body("Three of these chords have a 3. Am has a b3, and that's the bar where the loop turns darker.")
     OutlineButton("Write with chords in Compose", { sound.stop(); onOpenCompose() }, Modifier.fillMaxWidth())
