@@ -103,7 +103,7 @@ private fun IntervalIsADistance(player: LessonPlayer, leftHanded: Boolean) {
         val from = Distance.noteName(Tuning.midi(LOW_E, low)); val to = Distance.noteName(Tuning.midi(LOW_E, high))
         Body(if (distance == 0) "Both notes are the same." else "From $from up to $to. That distance is ${Distance.name(abs(distance))}, written ${Distance.label(abs(distance))}.")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PlayButton("One, then the other", { player.thenTogether(Tuning.midi(LOW_E, low), Tuning.midi(LOW_E, high)) }, Modifier.weight(1f), highlighted = true)
+            PlayButton("One, then the other", { player.sequence(listOf(Tuning.midi(LOW_E, low), Tuning.midi(LOW_E, high)), 600) }, Modifier.weight(1f), highlighted = true)
             PlayButton("Together", { player.together(listOf(Tuning.midi(LOW_E, low), Tuning.midi(LOW_E, high))) }, Modifier.weight(1f))
         }
     }
@@ -140,7 +140,7 @@ private fun DistancesThatMatter(player: LessonPlayer, leftHanded: Boolean) {
             Small("The dashed ring is where the ${if (interval == FirstInterval.THIRD) "b3" else "3"} would be, one fret away. Flip between them and listen.")
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PlayButton("Root, then the ${interval.label}", { player.thenTogether(Tuning.midi(LOW_E, root), Tuning.midi(LOW_E, target)) }, Modifier.weight(1f), highlighted = true)
+            PlayButton("Root, then the ${interval.label}", { player.sequence(listOf(Tuning.midi(LOW_E, root), Tuning.midi(LOW_E, target)), 600) }, Modifier.weight(1f), highlighted = true)
             PlayButton("Together", { player.together(listOf(Tuning.midi(LOW_E, root), Tuning.midi(LOW_E, target))) }, Modifier.weight(1f))
         }
     }

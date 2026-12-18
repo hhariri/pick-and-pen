@@ -95,7 +95,7 @@ private struct IntervalIsADistance: View {
             BodyText(distance == 0 ? "Both notes are the same."
                      : "From \(from) up to \(to). That distance is \(learning.distanceName(frets: Int32(gap))), written \(distanceLabel(gap)).")
             HStack(spacing: 8) {
-                PlayButton("One, then the other", highlighted: true) { player.thenTogether(midiAt(lowE, low), midiAt(lowE, high)) }
+                PlayButton("One, then the other", highlighted: true) { player.sequence([midiAt(lowE, low), midiAt(lowE, high)], gap: 0.6) }
                 PlayButton("Together") { player.together([midiAt(lowE, low), midiAt(lowE, high)]) }
             }
         }
@@ -136,7 +136,7 @@ private struct DistancesThatMatter: View {
                 SmallText("The dashed ring is where the \(isThird ? "b3" : "3") would be, one fret away. Flip between them and listen.")
             }
             HStack(spacing: 8) {
-                PlayButton("Root, then the \(interval.label)", highlighted: true) { player.thenTogether(midiAt(lowE, root), midiAt(lowE, target)) }
+                PlayButton("Root, then the \(interval.label)", highlighted: true) { player.sequence([midiAt(lowE, root), midiAt(lowE, target)], gap: 0.6) }
                 PlayButton("Together") { player.together([midiAt(lowE, root), midiAt(lowE, target)]) }
             }
         }
