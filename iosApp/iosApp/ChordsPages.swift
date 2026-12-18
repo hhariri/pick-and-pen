@@ -236,22 +236,10 @@ private struct BuildFromRoot: View {
 
     private var heldMidi: [Int] { held.map { midiAt($0.key, $0.value) } }
 
-    /// Every spot in the first 7 frets that's in the chord, labelled with its job. Notes you're not holding fade.
-    private var dots: [NeckDot] {
-        var dots: [NeckDot] = []
-        for s in 0...5 {
-            for f in 0...7 {
-                guard let label = learning.jobOf(chord: target, midi: Int32(midiAt(s, f))) else { continue }
-                let (bg, fg) = Stage.colours(forLabel: label)
-                let dim = !held.isEmpty && held[s] != f
-                dots.append(NeckDot(string: s, fret: f, label: label, colour: dim ? bg.opacity(0.3) : bg, textColour: dim ? fg.opacity(0.5) : fg))
-            }
-        }
-        return dots
-    }
-
     var body: some View {
-        BodyText("Pick a root and a recipe. Every note you need lights up. Tap notes to hold them, one per string, and find a shape that suits your hand.")
+        GuidedAMinor(player: player, leftHanded: leftHanded)
+        Text("Now try your own").font(AppFont.title).foregroundStyle(Stage.text)
+        BodyText("Pick a root and a recipe. Every note you need lights up. \(GuidedBuild.shared.TRY_YOUR_OWN)")
         Chips(options: roots, selected: root, label: { $0 }) {
             root = $0
             held = [:]
@@ -261,7 +249,7 @@ private struct BuildFromRoot: View {
             held = [:]
         }
         LessonPanel {
-            NeckView(strings: Array(0...5), frets: 7, dots: dots, leftHanded: leftHanded) { s, f in
+            NeckView(strings: Array(0...5), frets: 7, dots: chordDots(target, held: held), leftHanded: leftHanded) { s, f in
                 player.note(midiAt(s, f))
                 if held[s] == f { held[s] = nil } else { held[s] = f }
             }
@@ -295,6 +283,66 @@ private struct BuildFromRoot: View {
                     OutlineButton("Clear") { held = [:] }
                 }
             }
+        }
+    }
+}
+
+/// Every spot in the first 7 frets doing one of `shown` jobs in `target`. Notes you're not holding fade once any are.
+private func chordDots(_ target: Chord, held: [Int: Int], shown: [String]? = nil) -> [NeckDot] {
+    var dots: [NeckDot] = []
+    for s in 0...5 {
+        for f in 0...7 {
+            guard let label = learning.jobOf(chord: target, midi: Int32(midiAt(s, f))) else { continue }
+            if let shown, !shown.contains(label) { continue }
+            let (bg, fg) = Stage.colours(forLabel: label)
+            let dim = !held.isEmpty && held[s] != f
+            dots.append(NeckDot(string: s, fret: f, label: label, colour: dim ? bg.opacity(0.3) : bg, textColour: dim ? fg.opacity(0.5) : fg))
+        }
+    }
+    return dots
+}
+
+/// A minor built one job at a time, before the free version. Nothing is marked wrong.
+private struct GuidedAMinor: View {
+    let player: LessonPlayer
+    let leftHanded: Bool
+    private let guide = GuidedBuild.shared
+    private let am = chord(GuidedBuild.shared.ROOT, .minor)
+    @State private var step = 0
+    @State private var held: [Int: Int] = [:]
+
+    var body: some View {
+        let steps = guide.steps
+        let current = steps[step]
+        let last = steps.count - 1
+        BodyText("Let's build one together first: A minor, one job at a time.")
+        Chips(options: Array(steps.indices), selected: step, label: { steps[$0].title }) { step = $0 }
+        LessonPanel {
+            NeckView(strings: Array(0...5), frets: 7, dots: chordDots(am, held: held, shown: current.shown), leftHanded: leftHanded) { s, f in
+                player.note(midiAt(s, f))
+                if held[s] == f { held[s] = nil } else { held[s] = f }
+            }
+            BodyText(current.text)
+            if step == last {
+                HStack(spacing: 14) {
+                    ChordChartView(shape: learning.openShape(symbol: "Am"), leftHanded: leftHanded)
+                        .frame(width: 130)
+                    SmallText("The open Am chart. Same notes, same jobs.")
+                }
+            }
+        }
+        HStack(spacing: 8) {
+            if step < last {
+                OutlineButton("Next step") { step += 1 }
+            } else {
+                PlayButton("Hear it", highlighted: true) {
+                    let notes = held.isEmpty
+                        ? guide.suggested.map { midiAt(Int(truncating: $0.key), Int(truncating: $0.value)) }
+                        : held.map { midiAt($0.key, $0.value) }
+                    player.together(notes)
+                }
+            }
+            if !held.isEmpty { OutlineButton("Clear") { held = [:] } }
         }
     }
 }

@@ -36,6 +36,7 @@ import com.hadihariri.sketchpad.audio.Sound
 import com.hadihariri.sketchpad.learn.ChordNamer
 import com.hadihariri.sketchpad.learn.ChordShape
 import com.hadihariri.sketchpad.learn.Distance
+import com.hadihariri.sketchpad.learn.GuidedBuild
 import com.hadihariri.sketchpad.learn.Interval
 import com.hadihariri.sketchpad.learn.LiftAFinger
 import com.hadihariri.sketchpad.learn.OpenEFromRoot
@@ -247,18 +248,13 @@ private fun BuildFromRoot(player: LessonPlayer, leftHanded: Boolean) {
     // What you're holding: at most one fret per string, like a real hand.
     var held by remember(root, quality) { mutableStateOf(mapOf<Int, Int>()) }
     val target = chord(root, quality)
-    Body("Pick a root and a recipe. Every note you need lights up. Tap notes to hold them, one per string, and find a shape that suits your hand.")
+    GuidedAMinor(player, leftHanded)
+    Text("Now try your own", style = MaterialTheme.typography.titleLarge, color = SketchpadColours.text)
+    Body("Pick a root and a recipe. Every note you need lights up. ${GuidedBuild.TRY_YOUR_OWN}")
     Chips(roots, root, { it }) { root = it }
     Chips(recipes.map { it.first }, quality, { q -> recipes.first { it.first == q }.second }) { quality = it }
     Panel {
-        val dots = (0..5).flatMap { s ->
-            (0..7).mapNotNull { f ->
-                val interval = Interval.of(target, Tuning.midi(s, f).mod(12)) ?: return@mapNotNull null
-                val (bg, fg) = labelColours(interval.label)
-                val dim = held.isNotEmpty() && held[s] != f
-                NeckDot(s, f, interval.label, if (dim) bg.copy(alpha = 0.3f) else bg, if (dim) fg.copy(alpha = 0.5f) else fg)
-            }
-        }
+        val dots = chordDots(target, held)
         NeckView((0..5).toList(), 7, dots, leftHanded, onTap = { s, f ->
             player.note(Tuning.midi(s, f))
             held = if (held[s] == f) held - s else held + (s to f)
@@ -289,6 +285,49 @@ private fun BuildFromRoot(player: LessonPlayer, leftHanded: Boolean) {
                 OutlineButton("Clear", { held = emptyMap() }, Modifier.weight(1f))
             }
         }
+    }
+}
+
+/** Dots for every spot in the first 7 frets doing one of [shown] jobs in [target]. Notes not held fade once any are. */
+private fun chordDots(target: Chord, held: Map<Int, Int>, shown: List<String>? = null): List<NeckDot> = (0..5).flatMap { s ->
+    (0..7).mapNotNull { f ->
+        val interval = Interval.of(target, Tuning.midi(s, f).mod(12)) ?: return@mapNotNull null
+        if (shown != null && interval.label !in shown) return@mapNotNull null
+        val (bg, fg) = labelColours(interval.label)
+        val dim = held.isNotEmpty() && held[s] != f
+        NeckDot(s, f, interval.label, if (dim) bg.copy(alpha = 0.3f) else bg, if (dim) fg.copy(alpha = 0.5f) else fg)
+    }
+}
+
+@Composable
+private fun GuidedAMinor(player: LessonPlayer, leftHanded: Boolean) {
+    val am = chord(GuidedBuild.ROOT, ChordQuality.MINOR)
+    var step by remember { mutableIntStateOf(0) }
+    var held by remember { mutableStateOf(mapOf<Int, Int>()) }
+    val current = GuidedBuild.steps[step]
+    Body("Let's build one together first: A minor, one job at a time.")
+    Chips(GuidedBuild.steps.indices.toList(), step, { GuidedBuild.steps[it].title }) { step = it }
+    Panel {
+        NeckView((0..5).toList(), 7, chordDots(am, held, current.shown), leftHanded, onTap = { s, f ->
+            player.note(Tuning.midi(s, f))
+            held = if (held[s] == f) held - s else held + (s to f)
+        })
+        Body(current.text)
+        if (step == GuidedBuild.steps.lastIndex) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                ChordChart(OpenShapes["Am"], leftHanded, width = 130.dp, label = jobLabel)
+                Small("The open Am chart. Same notes, same jobs.")
+            }
+        }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (step < GuidedBuild.steps.lastIndex) {
+            OutlineButton("Next step", { step += 1 }, Modifier.weight(1f))
+        } else {
+            val notes = (if (held.isEmpty()) GuidedBuild.suggested else held).map { (s, f) -> Tuning.midi(s, f) }
+            PlayButton("Hear it", { player.together(notes) }, Modifier.weight(1f), highlighted = true)
+        }
+        if (held.isNotEmpty()) OutlineButton("Clear", { held = emptyMap() }, Modifier.weight(1f))
     }
 }
 

@@ -60,3 +60,12 @@ class OpenEFromRootTest {
         }
     }
 }
+
+class GuidedBuildTest {
+    @Test
+    fun `the suggested notes are open A minor`() {
+        val am = OpenShapes["Am"]
+        GuidedBuild.suggested.forEach { (string, fret) -> assertEquals(fret, am.frets[string]) }
+        assertEquals(null, am.frets[0])
+    }
+}
