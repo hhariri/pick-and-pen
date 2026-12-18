@@ -42,11 +42,13 @@ struct NoteStrip: View {
     let names: [String]
     let lit: Set<String>
     var outside: Set<String> = []
+    var fresh: Set<String> = []
 
     var body: some View {
         HStack(spacing: 3) {
-            ForEach(names, id: \.self) { name in
+            ForEach(Array(names.enumerated()), id: \.offset) { _, name in
                 let (bg, fg): (Color, Color) = outside.contains(name) ? (Stage.flatSeventh, .white)
+                    : fresh.contains(name) ? (Stage.fifth, .white)
                     : lit.contains(name) ? (Stage.root, Stage.onRoot) : (Stage.faint, Stage.subtleText)
                 Text(name).font(AppFont.label).foregroundStyle(fg)
                     .lineLimit(1).minimumScaleFactor(0.6)
@@ -243,8 +245,25 @@ private struct NewKey: View {
             keyIndex = $0
             player.sequence(keys.midiOf(key: keys.keys[$0]).ints, gap: 0.3)
         }
+        let fresh = Set(keys.addedIn(key: key))
+        let row = keys.fromRoot(key: key)
         LessonPanel {
-            NoteStrip(names: keys.SHARP_NAMES, lit: Set(scaleNames(key)))
+            SectionLabel(keys.COMPARED_WITH_C)
+            NoteStrip(names: keys.SHARP_NAMES, lit: Set(scaleNames(key)), fresh: fresh)
+            SmallText(keys.addedText(key: key))
+            SectionLabel(keys.startingFrom(key: key))
+            NoteStrip(names: row, lit: Set(row), fresh: fresh)
+            // Each step sits between the two notes it joins: half a box in from each end.
+            GeometryReader { geo in
+                let cell = geo.size.width / 8
+                HStack(spacing: 0) {
+                    ForEach(Array(keys.STEPS.split(separator: " ").enumerated()), id: \.offset) { _, step in
+                        Text(String(step)).font(AppFont.bodySmall).foregroundStyle(Stage.subtleText).frame(width: cell)
+                    }
+                }
+                .padding(.leading, cell / 2)
+            }
+            .frame(height: 18)
             BodyText(keys.keyText(key: key))
         }
         PlayButton("Play \(key.tonic.name) major", highlighted: true) { player.sequence(keys.midiOf(key: key).ints, gap: 0.3) }

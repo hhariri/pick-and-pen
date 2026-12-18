@@ -49,4 +49,15 @@ class KeysTest {
         InAKey.loop.forEach { assertEquals(emptyList(), InAKey.outsideNotes(it), it) }
         assertEquals(listOf("F#", "A#", "C#"), InAKey.outsideNotes(InAKey.OUTSIDER))
     }
+
+    @Test
+    fun addedNotesAreTheOnesCDoesNotHave() {
+        val (c, g, d) = Keys.keys
+        assertEquals(emptyList(), Keys.addedIn(c))
+        assertEquals(listOf("F#"), Keys.addedIn(g))
+        assertEquals(listOf("F#", "C#"), Keys.addedIn(d))
+        assertEquals("New in G: F#. The other six are the same as C.", Keys.addedText(g))
+        assertEquals("New in D: F# and C#. The other five are the same as C.", Keys.addedText(d))
+        assertEquals(listOf("D", "E", "F#", "G", "A", "B", "C#", "D"), Keys.fromRoot(d))
+    }
 }

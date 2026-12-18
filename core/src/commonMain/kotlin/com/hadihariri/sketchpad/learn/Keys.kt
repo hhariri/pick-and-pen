@@ -124,6 +124,28 @@ object Keys {
 
     private val COUNTS = listOf("no", "one", "two", "three", "four", "five", "six", "seven")
 
+    // Same pattern, new key: the C strip shows what changed, a row from the root shows the steps didn't.
+
+    const val COMPARED_WITH_C = "Compared with C"
+    const val STEPS = "2 2 1 2 2 2 1"
+
+    /** The notes of [key] that C major doesn't have. */
+    fun addedIn(key: Key): List<String> {
+        val c = Key.major("C").scale.map { it.pitchClass }.toSet()
+        return key.scale.filter { it.pitchClass !in c }.map { it.name }
+    }
+
+    fun addedText(key: Key): String {
+        val fresh = addedIn(key)
+        return if (fresh.isEmpty()) "This is C itself: seven plain letters, no sharps."
+        else "New in ${key.tonic.name}: ${fresh.joinToString(" and ")}. The other ${COUNTS[7 - fresh.size]} are the same as C."
+    }
+
+    fun startingFrom(key: Key) = "Starting from ${key.tonic.name}"
+
+    /** The scale written from its own root, root again at the top: D E F# G A B C# D. */
+    fun fromRoot(key: Key): List<String> = (key.scale + key.tonic).map { it.name }
+
     const val SAME_PATTERN = "Every key is the same pattern from a different root. That's how a song can move up or down and still sound like itself."
 }
 

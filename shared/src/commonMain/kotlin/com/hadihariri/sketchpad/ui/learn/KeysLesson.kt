@@ -1,5 +1,8 @@
 package com.hadihariri.sketchpad.ui.learn
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.Spacer
+import com.hadihariri.sketchpad.ui.components.SectionLabel
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -59,13 +62,14 @@ fun KeysPage(page: Int, player: LessonPlayer, leftHanded: Boolean) {
     }
 }
 
-/** A row of note names, [lit] ones bright, [outside] ones red, the rest faint. */
+/** A row of note names, [lit] ones bright, [fresh] ones blue, [outside] ones red, the rest faint. */
 @Composable
-fun NoteStrip(names: List<String>, lit: Set<String>, outside: Set<String> = emptySet()) {
+fun NoteStrip(names: List<String>, lit: Set<String>, outside: Set<String> = emptySet(), fresh: Set<String> = emptySet()) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         names.forEach { name ->
             val (bg, fg) = when (name) {
                 in outside -> SketchpadColours.flatSeventh to Color.White
+                in fresh -> SketchpadColours.fifth to Color.White
                 in lit -> SketchpadColours.root to SketchpadColours.onRoot
                 else -> SketchpadColours.faint to SketchpadColours.subtleText
             }
@@ -90,6 +94,18 @@ private fun TapRow(label: String, detail: String, colour: Color, selected: Boole
     ) {
         Text(label, style = MaterialTheme.typography.titleLarge, color = colour, modifier = Modifier.width(76.dp))
         Text(detail, style = MaterialTheme.typography.bodyMedium, color = SketchpadColours.text)
+    }
+}
+
+/** 2 2 1 2 2 2 1, each number sitting between the two notes it joins in an 8-note row. */
+@Composable
+private fun StepNumbers() {
+    Row(Modifier.fillMaxWidth()) {
+        Spacer(Modifier.weight(0.5f))
+        Keys.STEPS.split(" ").forEach {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = SketchpadColours.subtleText, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+        }
+        Spacer(Modifier.weight(0.5f))
     }
 }
 
@@ -215,8 +231,14 @@ private fun NewKey(player: LessonPlayer) {
     var key by remember { mutableStateOf(Keys.keys[1]) }
     Body("Take the same steps, 2 2 1 2 2 2 1, from a different note.")
     Chips(Keys.keys, key, { "${it.tonic.name} major" }) { key = it; player.sequence(Keys.midiOf(it), 300) }
+    val fresh = Keys.addedIn(key).toSet()
     Panel {
-        NoteStrip(Keys.SHARP_NAMES, key.scale.map { it.name }.toSet())
+        SectionLabel(Keys.COMPARED_WITH_C)
+        NoteStrip(Keys.SHARP_NAMES, key.scale.map { it.name }.toSet(), fresh = fresh)
+        Small(Keys.addedText(key))
+        SectionLabel(Keys.startingFrom(key))
+        NoteStrip(Keys.fromRoot(key), Keys.fromRoot(key).toSet(), fresh = fresh)
+        StepNumbers()
         Body(Keys.keyText(key))
     }
     PlayButton("Play ${key.tonic.name} major", { player.sequence(Keys.midiOf(key), 300) }, Modifier.fillMaxWidth(), highlighted = true)
