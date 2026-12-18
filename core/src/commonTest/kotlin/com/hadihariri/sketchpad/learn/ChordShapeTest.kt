@@ -5,16 +5,19 @@ import com.hadihariri.sketchpad.theory.ChordQuality
 import com.hadihariri.sketchpad.theory.Note
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 class ChordShapeTest {
     private val a7 = Chord(Note.parse("A"), ChordQuality.DOMINANT7)
 
     @Test
-    fun `every open shape really is its chord`() {
+    fun `every open shape really is its chord, with the root lowest`() {
         OpenShapes.all.forEach { shape ->
-            assertEquals(ChordCheck.Correct, ChordCheck.of(shape.chord, shape.frets), "${shape.chord} ${shape.code}")
+            val jobs = shape.sounding.map { it.interval }
+            assertTrue(null !in jobs, "${shape.chord} ${shape.code} has a note outside the chord")
+            val required = if (shape.chord.quality.seventh != null) shape.chord.intervals - Interval.FIFTH else shape.chord.intervals
+            assertTrue(jobs.containsAll(required), "${shape.chord} ${shape.code} is missing a note")
+            assertEquals(Interval.ROOT, shape.sounding.minBy { it.midi }.interval, "${shape.chord} ${shape.code}")
         }
     }
 
@@ -33,23 +36,5 @@ class ChordShapeTest {
         // A string open = A, D2 = E, G open = G, B2 = C#, e open = E
         assertEquals(listOf("R", "5", "b7", "3", "5"), labels)
         assertEquals("X 0 2 0 2 0", OpenShapes["A7"].spaced)
-    }
-
-    @Test
-    fun `any fingering with the right notes counts`() {
-        // A7 with the G on the high e string instead of the open G string.
-        assertEquals(ChordCheck.Correct, ChordCheck.of(a7, ChordShape.parse(a7, "x02223").frets))
-    }
-
-    @Test
-    fun `checks explain what's wrong without giving it away`() {
-        assertEquals(ChordCheck.Missing(listOf(Interval.FLAT7)), ChordCheck.of(a7, OpenShapes["A"].frets))
-        val wrong = ChordCheck.of(a7, ChordShape.parse(a7, "x02120").frets)
-        assertIs<ChordCheck.WrongNotes>(wrong)
-        assertEquals(listOf(3), wrong.strings)
-        // Low E open under an A7: right notes, wrong bass.
-        assertEquals(ChordCheck.RootNotLowest, ChordCheck.of(a7, ChordShape.parse(a7, "002020").frets))
-        assertEquals(ChordCheck.TooFewStrings, ChordCheck.of(a7, ChordShape.parse(a7, "xxxx20").frets))
-        assertTrue(ChordCheck.RootNotLowest.message(a7).contains("A"))
     }
 }

@@ -35,9 +35,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import com.hadihariri.sketchpad.learn.ChordsSkill
-import com.hadihariri.sketchpad.learn.Lesson
-import com.hadihariri.sketchpad.storage.doneCount
+import com.hadihariri.sketchpad.learn.Learn
+import com.hadihariri.sketchpad.learn.LearnLesson
 import com.hadihariri.sketchpad.storage.nextLesson
 import com.hadihariri.sketchpad.ui.SketchpadColours
 import com.hadihariri.sketchpad.ui.components.CircleButton
@@ -46,7 +45,7 @@ import com.hadihariri.sketchpad.ui.components.PrimaryButton
 import com.hadihariri.sketchpad.ui.components.SectionLabel
 
 /** Which little drawing a skill card gets. */
-enum class SkillIcon { CHORDS, COMPOSE, RHYTHM, SCALES, BENDS }
+enum class SkillIcon { INTERVALS, CHORDS, COMPOSE, RHYTHM, SCALES, BENDS }
 
 /**
  * Home: what to do next, and every skill as a card. New skills become new cards, so the app can grow
@@ -55,13 +54,11 @@ enum class SkillIcon { CHORDS, COMPOSE, RHYTHM, SCALES, BENDS }
 @Composable
 fun HomeScreen(
     done: Set<String>,
-    onOpenLesson: (Lesson) -> Unit,
-    onOpenChords: () -> Unit,
+    onOpenLesson: (LearnLesson) -> Unit,
     onOpenCompose: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
-    val chords = ChordsSkill.skill
-    val next = chords.nextLesson(done)
+    val next = nextLesson(done)
     Column(
         Modifier.fillMaxSize().background(SketchpadColours.backdrop).safeDrawingPadding().padding(horizontal = 20.dp)
             .verticalScroll(rememberScrollState()),
@@ -81,16 +78,16 @@ fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (next != null) {
-                val number = chords.lessons.indexOf(next) + 1
-                SectionLabel("Up next · Chords · $number of ${chords.lessons.size}")
+                val number = Learn.path.indexOf(next) + 1
+                SectionLabel("Up next · Lesson $number of ${Learn.path.size}")
                 Text(next.title, style = MaterialTheme.typography.headlineSmall, color = SketchpadColours.text)
                 Text(next.subtitle, style = MaterialTheme.typography.bodyMedium, color = SketchpadColours.text.copy(alpha = 0.9f))
                 Spacer(Modifier.height(4.dp))
-                PrimaryButton(if (number == 1 && done.isEmpty()) "Start" else "Continue", { onOpenLesson(next) }, modifier = Modifier.width(160.dp))
+                PrimaryButton(if (done.isEmpty()) "Start" else "Continue", { onOpenLesson(next) }, modifier = Modifier.width(160.dp))
             } else {
                 SectionLabel("Up next")
                 Text("Use what you know", style = MaterialTheme.typography.headlineSmall, color = SketchpadColours.text)
-                Text("You've done every Chords lesson so far. Put them to work in a song.", style = MaterialTheme.typography.bodyMedium, color = SketchpadColours.text.copy(alpha = 0.9f))
+                Text("You've done every lesson so far. Put them to work in a song, or go back to any lesson from below.", style = MaterialTheme.typography.bodyMedium, color = SketchpadColours.text.copy(alpha = 0.9f))
                 Spacer(Modifier.height(4.dp))
                 PrimaryButton("Open Compose", onOpenCompose, modifier = Modifier.width(180.dp))
             }
@@ -98,14 +95,18 @@ fun HomeScreen(
 
         SectionLabel("Your skills")
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            SkillCard(SkillIcon.CHORDS, "Chords", chords.blurb, SketchpadColours.root, chords.doneCount(done), chords.lessons.size, onOpenChords, Modifier.weight(1f))
-            SkillCard(SkillIcon.COMPOSE, "Compose", "Put what you know into a real song", SketchpadColours.fifth, null, 0, onOpenCompose, Modifier.weight(1f))
+            val i = Learn.intervals; val c = Learn.chords
+            SkillCard(SkillIcon.INTERVALS, i.title, i.subtitle, SketchpadColours.root, i.id in done, { onOpenLesson(i) }, Modifier.weight(1f))
+            SkillCard(SkillIcon.CHORDS, c.title, c.subtitle, SketchpadColours.flatThird, c.id in done, { onOpenLesson(c) }, Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            SkillCard(SkillIcon.RHYTHM, "Rhythm", "Strum and fingerpick patterns", SketchpadColours.flatThird, null, 0, null, Modifier.weight(1f))
-            SkillCard(SkillIcon.SCALES, "Scales", "Where the good notes live", SketchpadColours.third, null, 0, null, Modifier.weight(1f))
+            SkillCard(SkillIcon.COMPOSE, "Compose", "Put what you know into a real song", SketchpadColours.fifth, null, onOpenCompose, Modifier.weight(1f))
+            SkillCard(SkillIcon.RHYTHM, "Rhythm", "Strum and fingerpick patterns", SketchpadColours.flatThird, null, null, Modifier.weight(1f))
         }
-        SkillCard(SkillIcon.BENDS, "Bends", "Hit the right pitch every time", SketchpadColours.flatSeventh, null, 0, null, Modifier.fillMaxWidth())
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            SkillCard(SkillIcon.SCALES, "Scales", "Where the good notes live", SketchpadColours.third, null, null, Modifier.weight(1f))
+            SkillCard(SkillIcon.BENDS, "Bends", "Hit the right pitch every time", SketchpadColours.flatSeventh, null, null, Modifier.weight(1f))
+        }
         Spacer(Modifier.height(8.dp))
     }
 }
@@ -117,8 +118,8 @@ private fun SkillCard(
     title: String,
     blurb: String,
     colour: Color,
-    done: Int?,
-    total: Int,
+    /** null: no progress to show. */
+    done: Boolean?,
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
@@ -139,13 +140,7 @@ private fun SkillCard(
             if (onClick == null) Text("Soon", style = MaterialTheme.typography.labelMedium, color = SketchpadColours.subtleText)
         }
         Text(blurb, style = MaterialTheme.typography.bodySmall, color = SketchpadColours.subtleText)
-        if (done != null) {
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                repeat(total) { i ->
-                    Box(Modifier.size(8.dp).clip(CircleShape).background(if (i < done) colour else SketchpadColours.faint))
-                }
-            }
-        }
+        if (done == true) Text("Done ✓", style = MaterialTheme.typography.labelMedium, color = SketchpadColours.success)
     }
 }
 
@@ -157,6 +152,11 @@ private fun SkillGlyph(icon: SkillIcon) {
         val c = Color.White
         val s = Stroke(w * 0.1f, cap = StrokeCap.Round)
         when (icon) {
+            SkillIcon.INTERVALS -> {
+                drawLine(c, Offset(0f, w * 0.75f), Offset(w, w * 0.75f), s.width * 0.7f)
+                drawCircle(c, w * 0.13f, Offset(w * 0.2f, w * 0.75f)); drawCircle(c, w * 0.13f, Offset(w * 0.8f, w * 0.75f))
+                drawPath(Path().apply { moveTo(w * 0.2f, w * 0.5f); quadraticTo(w * 0.5f, 0f, w * 0.8f, w * 0.5f) }, c, style = s)
+            }
             SkillIcon.CHORDS -> {
                 for (i in 0..3) drawLine(c, Offset(w * (0.2f + i * 0.2f), w * 0.1f), Offset(w * (0.2f + i * 0.2f), w * 0.9f), s.width)
                 for (j in 0..2) drawLine(c, Offset(w * 0.15f, w * (0.3f + j * 0.25f)), Offset(w * 0.85f, w * (0.3f + j * 0.25f)), s.width * 0.7f)

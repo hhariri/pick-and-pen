@@ -4,8 +4,8 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringSetPreferencesKey
-import com.hadihariri.sketchpad.learn.Lesson
-import com.hadihariri.sketchpad.learn.Skill
+import com.hadihariri.sketchpad.learn.Learn
+import com.hadihariri.sketchpad.learn.LearnLesson
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -23,8 +23,5 @@ class LearningRepository(private val dataStore: DataStore<Preferences>) {
     }
 }
 
-/** The first lesson in [skill] you haven't done that's ready to open, or null if you've done them all. */
-fun Skill.nextLesson(done: Set<String>): Lesson? = lessons.firstOrNull { it.isReady && it.id !in done }
-
-/** How many of [skill]'s lessons you've finished. */
-fun Skill.doneCount(done: Set<String>): Int = lessons.count { it.id in done }
+/** The first lesson on the path you haven't finished, or null if you've done them all. */
+fun nextLesson(done: Set<String>): LearnLesson? = Learn.path.firstOrNull { it.id !in done }

@@ -140,65 +140,30 @@ fun CircleOfFifthsPreview() = SketchpadTheme {
     CircleOfFifthsScreen(Key.minor("B"), SilentSound) {}
 }
 
-// ---- Learning: Home, the Chords skill, and a lesson step by step ----
+// ---- Learning: Home and the two lessons, page by page ----
 
 @Preview(widthDp = 400, heightDp = 860)
 @Composable
 fun HomePreview() = SketchpadTheme {
-    com.hadihariri.sketchpad.ui.learn.HomeScreen(setOf("chords-1", "chords-2"), {}, {}, {}, {})
+    com.hadihariri.sketchpad.ui.learn.HomeScreen(setOf("intervals"), {}, {}, {})
 }
 
-@Preview(widthDp = 400, heightDp = 860)
 @Composable
-fun ChordsSkillPreview() = SketchpadTheme {
-    com.hadihariri.sketchpad.ui.learn.SkillScreen(com.hadihariri.sketchpad.learn.ChordsSkill.skill, setOf("chords-1", "chords-2"), Handedness.RIGHT, {}, {})
+private fun LessonPagePreview(lesson: com.hadihariri.sketchpad.learn.LearnLesson, page: Int, handedness: Handedness = Handedness.LEFT) = SketchpadTheme {
+    com.hadihariri.sketchpad.ui.learn.LessonScreen(lesson, SilentSound, handedness, {}, {}, {}, startPage = page)
 }
 
-@Preview(widthDp = 400, heightDp = 860)
-@Composable
-fun ChordsSkillLeftHandedPreview() = SketchpadTheme {
-    com.hadihariri.sketchpad.ui.learn.SkillScreen(com.hadihariri.sketchpad.learn.ChordsSkill.skill, setOf("chords-1", "chords-2"), Handedness.LEFT, {}, {})
-}
-
-/** "Add the b7", moved on to step [step] (1 to 6), with each earlier step answered. */
-private fun b7LessonAt(step: Int, build: com.hadihariri.sketchpad.learn.LessonViewModel.() -> Unit = {}) =
-    com.hadihariri.sketchpad.learn.LessonViewModel(com.hadihariri.sketchpad.learn.ChordsSkill.addTheB7).apply {
-        val answers = listOf<com.hadihariri.sketchpad.learn.LessonViewModel.() -> Unit>(
-            { choose(1) }, { choose(1) }, {}, { tap(3, 2); check() }, { tap(4, 3); check() },
-        )
-        answers.take(step - 1).forEach { it(); next() }
-        build()
-    }
-
-@Composable
-private fun LessonPreview(step: Int, handedness: Handedness = Handedness.RIGHT, build: com.hadihariri.sketchpad.learn.LessonViewModel.() -> Unit = {}) = SketchpadTheme {
-    com.hadihariri.sketchpad.ui.learn.LessonScreen(remember { b7LessonAt(step, build) }, SilentSound, handedness, {}, {})
-}
-
-@Preview(widthDp = 400, heightDp = 860)
-@Composable
-fun Lesson1ListenPreview() = LessonPreview(1) { choose(1) }
-
-@Preview(widthDp = 400, heightDp = 860)
-@Composable
-fun Lesson2GuessPreview() = LessonPreview(2) { choose(0); choose(1) }
-
-@Preview(widthDp = 400, heightDp = 860)
-@Composable
-fun Lesson3RulePreview() = LessonPreview(3)
-
-@Preview(widthDp = 400, heightDp = 860)
-@Composable
-fun Lesson4BuildPreview() = LessonPreview(4) { check() }
-
-@Preview(widthDp = 400, heightDp = 860)
-@Composable
-fun Lesson4BuildLeftHandedPreview() = LessonPreview(4, Handedness.LEFT) { tap(3, 2); check() }
-
-@Preview(widthDp = 400, heightDp = 860)
-@Composable
-fun Lesson5OnYourOwnPreview() = LessonPreview(5) { showHint() }
-
-@Preview(widthDp = 400, heightDp = 860)
-@Composable
-fun Lesson6UseItPreview() = LessonPreview(6)
+@Preview(widthDp = 400, heightDp = 860) @Composable fun Intervals1Preview() = LessonPagePreview(com.hadihariri.sketchpad.learn.Learn.intervals, 0)
+@Preview(widthDp = 400, heightDp = 860) @Composable fun Intervals2Preview() = LessonPagePreview(com.hadihariri.sketchpad.learn.Learn.intervals, 1)
+@Preview(widthDp = 400, heightDp = 860) @Composable fun Intervals3Preview() = LessonPagePreview(com.hadihariri.sketchpad.learn.Learn.intervals, 2)
+@Preview(widthDp = 400, heightDp = 860) @Composable fun Intervals4Preview() = LessonPagePreview(com.hadihariri.sketchpad.learn.Learn.intervals, 3)
+@Preview(widthDp = 400, heightDp = 860) @Composable fun Intervals5Preview() = LessonPagePreview(com.hadihariri.sketchpad.learn.Learn.intervals, 4)
+@Preview(widthDp = 400, heightDp = 860) @Composable fun Intervals6Preview() = LessonPagePreview(com.hadihariri.sketchpad.learn.Learn.intervals, 5)
+@Preview(widthDp = 400, heightDp = 860) @Composable fun Intervals6RightHandedPreview() = LessonPagePreview(com.hadihariri.sketchpad.learn.Learn.intervals, 5, Handedness.RIGHT)
+@Preview(widthDp = 400, heightDp = 860) @Composable fun Chords1Preview() = LessonPagePreview(com.hadihariri.sketchpad.learn.Learn.chords, 0)
+@Preview(widthDp = 400, heightDp = 860) @Composable fun Chords1RightHandedPreview() = LessonPagePreview(com.hadihariri.sketchpad.learn.Learn.chords, 0, Handedness.RIGHT)
+@Preview(widthDp = 400, heightDp = 860) @Composable fun Chords2Preview() = LessonPagePreview(com.hadihariri.sketchpad.learn.Learn.chords, 1)
+@Preview(widthDp = 400, heightDp = 860) @Composable fun Chords3Preview() = LessonPagePreview(com.hadihariri.sketchpad.learn.Learn.chords, 2)
+@Preview(widthDp = 400, heightDp = 860) @Composable fun Chords4Preview() = LessonPagePreview(com.hadihariri.sketchpad.learn.Learn.chords, 3)
+@Preview(widthDp = 400, heightDp = 860) @Composable fun Chords5Preview() = LessonPagePreview(com.hadihariri.sketchpad.learn.Learn.chords, 4)
+@Preview(widthDp = 400, heightDp = 860) @Composable fun Chords6Preview() = LessonPagePreview(com.hadihariri.sketchpad.learn.Learn.chords, 5)

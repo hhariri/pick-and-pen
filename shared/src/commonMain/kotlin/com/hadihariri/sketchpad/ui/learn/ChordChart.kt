@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
@@ -47,6 +48,10 @@ fun ChordChart(
     width: Dp = 210.dp,
     label: (ChordShape.Sounding) -> String? = { it.interval?.label ?: "?" },
     flagged: Set<Int> = emptySet(),
+    /** Strings to mark with a dashed white ring, e.g. the one finger that moved. */
+    ringed: Set<Int> = emptySet(),
+    /** The fret at the top of the chart. 1 draws the nut; anything higher is written beside it, e.g. "5fr". */
+    baseFret: Int = 1,
     onTap: ((string: Int, fret: Int) -> Unit)? = null,
 ) {
     val measurer = rememberTextMeasurer()
@@ -56,7 +61,7 @@ fun ChordChart(
         detectTapGestures { tap ->
             val g = Geometry(Size(size.width.toFloat(), size.height.toFloat()), leftHanded)
             val string = (0 until ChordShape.STRINGS).minBy { kotlin.math.abs(g.x(it) - tap.x) }
-            val fret = if (tap.y < g.nutY) 0 else (((tap.y - g.nutY) / g.fretGap).toInt() + 1).coerceIn(1, FRETS)
+            val fret = if (tap.y < g.nutY) 0 else (((tap.y - g.nutY) / g.fretGap).toInt() + baseFret).coerceIn(baseFret, baseFret + FRETS - 1)
             onTap(string, fret)
         }
     }
@@ -77,7 +82,14 @@ fun ChordChart(
         for (s in 0 until ChordShape.STRINGS) {
             drawLine(SketchpadColours.subtleText, Offset(g.x(s), g.nutY), Offset(g.x(s), g.bottom), 3.4f - s * 0.4f)
         }
-        drawRect(Color.White, Offset(g.x(0).coerceAtMost(g.x(5)) - 2f, g.nutY - 6f), Size(kotlin.math.abs(g.x(5) - g.x(0)) + 4f, 7f))
+        val nutHeight = if (baseFret == 1) 7f else 2f
+        drawRect(Color.White, Offset(g.x(0).coerceAtMost(g.x(5)) - 2f, g.nutY - nutHeight + 1f), Size(kotlin.math.abs(g.x(5) - g.x(0)) + 4f, nutHeight))
+        if (baseFret > 1) {
+            // Written on the low-E side, so it sits where your eye starts reading the chart.
+            val layout = measurer.measure("${baseFret}fr", TextStyle(color = SketchpadColours.subtleText, fontSize = 11.sp, fontFamily = font))
+            // Centred above the nut: with no open strings that space is free (× marks sit on the strings themselves).
+            drawText(layout, topLeft = Offset(size.width / 2 - layout.size.width / 2, g.openY - layout.size.height / 2))
+        }
 
         // Muted strings.
         shape.frets.forEachIndexed { s, fret ->
@@ -87,7 +99,7 @@ fun ChordChart(
         shape.sounding.forEach { note ->
             val l = label(note)
             val colour = if (l == null) SketchpadColours.hiddenNote else note.interval.colour
-            val centre = if (note.fret == 0) Offset(g.x(note.string), g.openY) else Offset(g.x(note.string), g.nutY + (note.fret - 0.5f) * g.fretGap)
+            val centre = if (note.fret == 0) Offset(g.x(note.string), g.openY) else Offset(g.x(note.string), g.nutY + (note.fret - baseFret + 0.5f) * g.fretGap)
             if (note.fret == 0) {
                 val r = dotR * 0.78f
                 drawCircle(SketchpadColours.backdropBottom, r, centre)
@@ -98,6 +110,9 @@ fun ChordChart(
                 if (!l.isNullOrEmpty()) text(measurer, l, centre, if (l == "?") Color.White else note.interval.onColour, 13f, font)
             }
             if (note.string in flagged) drawCircle(SketchpadColours.flatSeventh, dotR + 6f, centre, style = Stroke(4f))
+            if (note.string in ringed) {
+                drawCircle(Color.White, dotR + 7f, centre, style = Stroke(3f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f))))
+            }
         }
 
         // String names under the chart, so the mirroring is obvious.
@@ -111,8 +126,8 @@ private const val FRETS = 4
 
 /** Where things go on the canvas. Laid out right-handed; [x] does the left-handed flip. */
 private class Geometry(val size: Size, val leftHanded: Boolean) {
-    val stringGap = size.width / 6.4f
-    val left = stringGap * 0.7f
+    val stringGap = size.width / 6.8f
+    val left = stringGap * 1.1f
     val openY = stringGap * 0.45f
     val nutY = stringGap * 1.05f
     val bottom = size.height - stringGap * 0.8f

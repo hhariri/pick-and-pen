@@ -58,8 +58,8 @@ data class ChordShape(val chord: Chord, val frets: List<Int?>) {
 }
 
 /**
- * The open chords most players learn first. They're checked in the tests against [ChordCheck],
- * so every one really does contain exactly its chord's notes with the root in the bass.
+ * The open chords most players learn first. The tests check that each one
+ * plays exactly its chord's notes, with the root in the bass.
  */
 object OpenShapes {
     private fun chord(root: String, quality: ChordQuality) = Chord(Note.parse(root), quality)

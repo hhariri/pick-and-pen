@@ -1,0 +1,274 @@
+package com.hadihariri.sketchpad.ui.learn
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.hadihariri.sketchpad.audio.Sound
+import com.hadihariri.sketchpad.learn.ChordNamer
+import com.hadihariri.sketchpad.learn.ChordShape
+import com.hadihariri.sketchpad.learn.Distance
+import com.hadihariri.sketchpad.learn.Interval
+import com.hadihariri.sketchpad.learn.OpenShapes
+import com.hadihariri.sketchpad.learn.Tuning
+import com.hadihariri.sketchpad.learn.intervals
+import com.hadihariri.sketchpad.learn.noteFor
+import com.hadihariri.sketchpad.theory.Chord
+import com.hadihariri.sketchpad.theory.ChordQuality
+import com.hadihariri.sketchpad.theory.Note
+import com.hadihariri.sketchpad.ui.SketchpadColours
+import com.hadihariri.sketchpad.ui.components.OutlineButton
+import kotlinx.coroutines.delay
+
+/*
+ * The Chords lesson. It builds on Intervals: a chord is a root plus a few intervals stacked on it,
+ * and every dot on a chart is labelled with its job. Nothing to pass or fail.
+ */
+
+val chordsTitles = listOf(
+    "Take apart a chord you know",
+    "The name is the recipe",
+    "Change one note, change the chord",
+    "Build it from the root",
+    "Same chord, many places",
+    "Hear it in a song",
+)
+
+@Composable
+fun ChordsPage(page: Int, player: LessonPlayer, sound: Sound, leftHanded: Boolean, onOpenCompose: () -> Unit) {
+    when (page) {
+        0 -> TakeApart(player, leftHanded)
+        1 -> NameIsTheRecipe(player)
+        2 -> ChangeOneNote(player, leftHanded)
+        3 -> BuildFromRoot(player, leftHanded)
+        4 -> ManyPlaces(player, leftHanded)
+        else -> HearItInASong(sound, onOpenCompose)
+    }
+}
+
+private val jobLabel: (ChordShape.Sounding) -> String? = { it.interval?.label ?: "?" }
+
+@Composable
+private fun TakeApart(player: LessonPlayer, leftHanded: Boolean) {
+    val e = OpenShapes["E"]
+    Body("This is open E. Instead of finger numbers, every dot shows the job its note does in the chord.")
+    Panel {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            ChordChart(e, leftHanded, width = 170.dp, label = jobLabel, onTap = { string, _ ->
+                e.sounding.firstOrNull { it.string == string }?.let { player.note(it.midi) }
+            })
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                e.sounding.forEach { note ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(Tuning.NAMES[note.string], style = MaterialTheme.typography.bodySmall, color = SketchpadColours.subtleText, modifier = Modifier.width(14.dp))
+                        LabelBadge(note.interval?.label ?: "?", size = 24)
+                        Text(note.interval?.let { e.chord.noteFor(it)?.name } ?: Distance.noteName(note.midi), style = MaterialTheme.typography.titleMedium, color = SketchpadColours.text)
+                    }
+                }
+            }
+        }
+    }
+    Body(buildAnnotatedString {
+        append("Six strings, but only ")
+        withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("three notes") }
+        append(": E, G# and B. The rest are the same notes again, higher or lower.")
+    })
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        PlayButton("Each string", { player.sequence(e.midi, 320) }, Modifier.weight(1f))
+        PlayButton("Only the three", { player.together(listOf(40, 47, 56)) }, Modifier.weight(1f), highlighted = true)
+    }
+    Small("Tap any string on the chart to hear it alone. \"Only the three\" plays just E, B and G# once each, and it's still E.")
+}
+
+@Composable
+private fun RecipeRow(chord: Chord, onClick: () -> Unit, highlighted: Boolean = false) {
+    val shape = RoundedCornerShape(12.dp)
+    Row(
+        Modifier.fillMaxWidth().clip(shape)
+            .background(if (highlighted) SketchpadColours.faint else Color.Transparent)
+            .border(if (highlighted) 2.dp else 1.dp, if (highlighted) SketchpadColours.root else SketchpadColours.glassBorder, shape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(chord.symbol, style = MaterialTheme.typography.titleLarge, color = SketchpadColours.text, modifier = Modifier.width(56.dp))
+        Row(Modifier.width(124.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) { chord.intervals.forEach { LabelBadge(it.label, size = 26) } }
+        Text(chord.notes.joinToString(" "), style = MaterialTheme.typography.bodyMedium, color = SketchpadColours.subtleText)
+    }
+}
+
+private fun chord(root: String, quality: ChordQuality) = Chord(Note.parse(root), quality)
+
+@Composable
+private fun NameIsTheRecipe(player: LessonPlayer) {
+    Body("A chord's name tells you what's in it. The letter is the root. Whatever follows says which intervals to stack on it.")
+    Panel {
+        listOf("E" to ChordQuality.MAJOR, "Em" to ChordQuality.MINOR, "E7" to ChordQuality.DOMINANT7, "Em7" to ChordQuality.MINOR7).forEach { (symbol, quality) ->
+            RecipeRow(chord("E", quality), { player.together(OpenShapes[symbol].midi) })
+        }
+        Small("Tap a row to hear it.")
+    }
+    Panel {
+        KeyLine("3", "No mark: a 3, 4 frets above the root. That makes it major.")
+        KeyLine("b3", "\"m\": the 3 drops a fret and becomes a b3. Minor.")
+        KeyLine("b7", "\"7\": add a b7, 10 frets above the root.")
+    }
+    Small("You already know every one of these distances from Intervals. Later, Advanced Chords adds rows like maj7 and sus4, each with the one new interval it needs.")
+}
+
+@Composable
+private fun ChangeOneNote(player: LessonPlayer, leftHanded: Boolean) {
+    // Each shape, and the string whose finger moved to get there from E.
+    val shapes = listOf(OpenShapes["E"] to emptySet<Int>(), OpenShapes["Em"] to setOf(3), OpenShapes["E7"] to setOf(2))
+    var picked by remember { mutableIntStateOf(0) }
+    val (shape, moved) = shapes[picked]
+    Body("Start from E. Move a single finger, watch the label on that dot change, and hear what it does.")
+    Chips(shapes.indices.toList(), picked, { shapes[it].first.chord.symbol }) { picked = it; player.together(shapes[it].first.midi) }
+    Panel {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            ChordChart(shape, leftHanded, width = 170.dp, label = jobLabel, ringed = moved)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(shape.chord.symbol, style = MaterialTheme.typography.headlineSmall, color = SketchpadColours.text)
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { shape.chord.intervals.forEach { LabelBadge(it.label, size = 26) } }
+                Small(shape.chord.notes.joinToString(" "))
+            }
+        }
+    }
+    Panel {
+        when (picked) {
+            0 -> KeyLine("3", "The G string, 1st fret, is G#: the 3. Try Em or E7 to see what one finger does.")
+            1 -> KeyLine("b3", "Em: lift the finger on the G string. G# drops to G, so the 3 becomes a b3.")
+            else -> KeyLine("b7", "E7: lift the finger on the D string. That E drops 2 frets to D, the b7.")
+        }
+    }
+    PlayButton("Play E, Em, E7", { player.strums(shapes.map { it.first.midi }) }, Modifier.fillMaxWidth(), highlighted = true)
+    Small("Same shape, one finger, three moods. The dashed ring shows the note that moved.")
+}
+
+private val roots = listOf("A", "C", "D", "E", "G")
+private val recipes = listOf(ChordQuality.MAJOR to "Major", ChordQuality.MINOR to "Minor", ChordQuality.DOMINANT7 to "7", ChordQuality.MINOR7 to "m7")
+
+@Composable
+private fun BuildFromRoot(player: LessonPlayer, leftHanded: Boolean) {
+    var root by remember { mutableStateOf("A") }
+    var quality by remember { mutableStateOf(ChordQuality.MINOR) }
+    // What you're holding: at most one fret per string, like a real hand.
+    var held by remember(root, quality) { mutableStateOf(mapOf<Int, Int>()) }
+    val target = chord(root, quality)
+    Body("Pick a root and a recipe. Every note you need lights up. Tap notes to hold them, one per string, and find a shape that suits your hand.")
+    Chips(roots, root, { it }) { root = it }
+    Chips(recipes.map { it.first }, quality, { q -> recipes.first { it.first == q }.second }) { quality = it }
+    Panel {
+        val dots = (0..5).flatMap { s ->
+            (0..7).mapNotNull { f ->
+                val interval = Interval.of(target, Tuning.midi(s, f).mod(12)) ?: return@mapNotNull null
+                val (bg, fg) = labelColours(interval.label)
+                val dim = held.isNotEmpty() && held[s] != f
+                NeckDot(s, f, interval.label, if (dim) bg.copy(alpha = 0.3f) else bg, if (dim) fg.copy(alpha = 0.5f) else fg)
+            }
+        }
+        NeckView((0..5).toList(), 7, dots, leftHanded, onTap = { s, f ->
+            player.note(Tuning.midi(s, f))
+            held = if (held[s] == f) held - s else held + (s to f)
+        })
+        Small("${target.symbol}: ${target.intervals.joinToString(" ") { it.label }}, the notes ${target.notes.joinToString(", ")}.")
+    }
+    val named = ChordNamer.name(held.map { (s, f) -> Tuning.midi(s, f) })
+    Panel {
+        if (named == null) {
+            Body("Tap the dots you'd like to hold. They'll stay lit.")
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Small("You're holding")
+                    Text("${named.notes.joinToString(" ")} · ${named.recipe.joinToString(" ")}", style = MaterialTheme.typography.titleMedium, color = SketchpadColours.text)
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Small("That's")
+                    Text(named.name ?: "not one of these yet", style = MaterialTheme.typography.titleLarge, color = SketchpadColours.root)
+                }
+            }
+            if (named.name == null) Small("The lowest note is heard as the root. Try putting ${target.root} lowest.")
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PlayButton("Hear it", { player.together(held.map { (s, f) -> Tuning.midi(s, f) }) }, Modifier.weight(1f), highlighted = held.size >= 3)
+            OutlineButton("Clear", { held = emptyMap() }, Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun ManyPlaces(player: LessonPlayer, leftHanded: Boolean) {
+    val a = Chord(Note.parse("A"), ChordQuality.MAJOR)
+    val shapes = listOf(
+        Triple(OpenShapes["A"], 1, "Open"),
+        Triple(ChordShape(a, listOf(5, 7, 7, 6, 5, 5)), 5, "5th fret"),
+        Triple(ChordShape(a, listOf(null, 12, 14, 14, 14, 12)), 12, "12th fret"),
+    )
+    var picked by remember { mutableIntStateOf(0) }
+    val (shape, base, _) = shapes[picked]
+    Body("A major isn't one shape. It's A, C# and E wherever you can reach them. Step along the neck and hear that they're all A.")
+    Chips(shapes.indices.toList(), picked, { shapes[it].third }) { picked = it; player.together(shapes[it].first.midi) }
+    Panel {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            ChordChart(shape, leftHanded, width = 170.dp, label = jobLabel, baseFret = base)
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("A", style = MaterialTheme.typography.headlineSmall, color = SketchpadColours.text)
+                Small(shape.spaced)
+                Small(if (base == 1) "Open position" else "Starts at fret $base")
+            }
+        }
+    }
+    PlayButton("Play all three", { player.strums(shapes.map { it.first.midi }) }, Modifier.fillMaxWidth(), highlighted = true)
+    Body("Look at the labels, not the shapes. Each one has the R in the bass, a 5 above it, and the 3 tucked in the middle.")
+    Small("Higher up, the same chord sounds brighter and tighter. Pick the one that suits the song, or the one closest to where your hand already is.")
+}
+
+@Composable
+private fun HearItInASong(sound: Sound, onOpenCompose: () -> Unit) {
+    val loop = listOf(chord("C", ChordQuality.MAJOR), chord("A", ChordQuality.MINOR), chord("F", ChordQuality.MAJOR), chord("G", ChordQuality.MAJOR))
+    val looping by sound.looping.collectAsStateWithLifecycle()
+    var bar by remember { mutableIntStateOf(-1) }
+    LaunchedEffect(looping) {
+        val l = looping
+        if (l == null) bar = -1 else while (true) { bar = l.currentBar(); delay(50) }
+    }
+    DisposableEffect(Unit) { onDispose { sound.stop() } }
+    Body("A loop with the labels left on. Watch the middle badge as it plays.")
+    Panel {
+        loop.forEachIndexed { i, c -> RecipeRow(c, { sound.play(c) }, highlighted = bar == i) }
+    }
+    PlayButton(if (looping != null) "Stop" else "Play the loop", {
+        if (looping != null) sound.stop() else sound.loop(loop, tempo = 84)
+    }, Modifier.fillMaxWidth(), highlighted = true)
+    Body("Three of these chords have a 3. Am has a b3, and that's the bar where the loop turns darker.")
+    OutlineButton("Write with chords in Compose", { sound.stop(); onOpenCompose() }, Modifier.fillMaxWidth())
+}
