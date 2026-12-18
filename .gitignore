@@ -1,0 +1,14 @@
+.gradle/
+build/
+.kotlin/
+.idea/
+local.properties
+*.iml
+.DS_Store
+captures/
+
+# Xcode
+iosApp/**/xcuserdata/
+iosApp/build/
+*.xcworkspace/xcuserdata/
+iosApp/Configuration/Local.xcconfig

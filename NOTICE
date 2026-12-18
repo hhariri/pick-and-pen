@@ -1,0 +1,22 @@
+Song Sketchpad
+Copyright 2026 Hadi Hariri
+
+The source code in this repository is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product includes third-party material under its own licence:
+
+Guitar samples (shared/src/commonMain/composeResources/files/guitar/), converted to raw 16-bit
+mono PCM at 32 kHz from the renders at https://github.com/gleitz/midi-js-soundfonts:
+  - musyngkite/  Musyng Kite soundfont. Creative Commons Attribution-ShareAlike 3.0
+                 https://creativecommons.org/licenses/by-sa/3.0/
+  - fluidr3/     FluidR3 GM soundfont by Frank Wen. Creative Commons Attribution 3.0
+                 https://creativecommons.org/licenses/by/3.0/
+  - fatboy/      FatBoy soundfont. Creative Commons Attribution-ShareAlike 3.0
+                 https://creativecommons.org/licenses/by-sa/3.0/
+  The converted samples remain under these licences, not the Apache License.
+
+Space Grotesk font (shared/src/commonMain/composeResources/font/space_grotesk.ttf)
+  by Florian Karsten. SIL Open Font License 1.1 (see docs/SpaceGrotesk-OFL.txt).
+
+iOS project skeleton (iosApp/) based on JetBrains' compose-multiplatform-template,
+  https://github.com/JetBrains/compose-multiplatform-template, Apache License 2.0.

@@ -1,0 +1,39 @@
+package com.hadihariri.sketchpad.settings
+
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class SettingsRepositoryTest {
+    @Test
+    fun `handedness defaults to right and is saved`() = runBlocking {
+        val file = File.createTempFile("settings", ".preferences_pb").apply { delete() }
+        val repo = com.hadihariri.sketchpad.storage.AppStorage.create(file.absolutePath).settings
+
+        assertEquals(Handedness.RIGHT, repo.settings.first().handedness)
+        repo.setHandedness(Handedness.LEFT)
+        assertEquals(Handedness.LEFT, repo.settings.first().handedness)
+        assertEquals(GuitarSound.WARM, repo.settings.first().guitarSound)
+        repo.setGuitarSound(GuitarSound.FULL)
+        assertEquals(GuitarSound.FULL, repo.settings.first().guitarSound)
+        assertEquals(Handedness.LEFT, repo.settings.first().handedness)
+        file.delete()
+        Unit
+    }
+}
+
+class SettingsViewModelTest {
+    @Test
+    fun `view model picks up a saved setting`() = runBlocking {
+        val file = File.createTempFile("settings-vm", ".preferences_pb").apply { delete() }
+        val repo = com.hadihariri.sketchpad.storage.AppStorage.create(file.absolutePath).settings
+        repo.setHandedness(Handedness.LEFT)
+        val vm = com.hadihariri.sketchpad.settings.SettingsViewModel(repo)
+        val seen = kotlinx.coroutines.withTimeout(5_000) { vm.settings.first { it.handedness == Handedness.LEFT } }
+        assertEquals(Handedness.LEFT, seen.handedness)
+        file.delete()
+        Unit
+    }
+}

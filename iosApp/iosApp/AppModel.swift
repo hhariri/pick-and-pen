@@ -1,0 +1,62 @@
+import SwiftUI
+import Combine
+import SketchpadCore
+
+/// The bridge between the shared Kotlin code and SwiftUI.
+///
+/// Kotlin owns the state: the song, which step you're on, the settings, what's playing.
+/// This class watches that state and republishes it as @Published properties, which is
+/// what SwiftUI understands. When a value changes, every view that reads it redraws.
+///
+/// Going the other way is simpler: views call Kotlin directly, for example
+/// `model.flow.chooseFeel(feel: .sad)`. Kotlin updates its state, the watch below fires,
+/// and the screen follows. The same one-way loop (event in, state out) as the Compose app.
+final class AppModel: ObservableObject {
+    private let app = SketchpadApp()
+
+    /// The flow's view model: call its functions to change the song.
+    var flow: FlowViewModel { app.flow }
+    var settingsModel: SettingsViewModel { app.settings }
+    /// Plays chords, notes and loops.
+    var sound: ChordSound { app.sound }
+
+    @Published private(set) var state: FlowState
+    @Published private(set) var settings: SketchpadCore.Settings
+    /// What's looping, or nil when nothing is.
+    @Published private(set) var loop: LoopInfo?
+    /// The bar that's sounding right now (counting from 0), while something loops.
+    @Published private(set) var playingBar: Int?
+
+    private var watches: [Watching] = []
+    private var ticker: AnyCancellable?
+
+    init() {
+        state = app.currentFlow()
+        settings = app.currentSettings()
+        watches.append(app.watchFlow { [weak self] in self?.state = $0 })
+        watches.append(app.watchSettings { [weak self] in self?.settings = $0 })
+        watches.append(app.watchLoop { [weak self] in
+            self?.loop = $0
+            self?.updatePlayingBar()
+        })
+        // A loop is rendered once and repeated by the audio engine, so nothing tells us when the
+        // bar changes. Instead we check the clock 20 times a second while something is playing.
+        ticker = Timer.publish(every: 0.05, on: .main, in: .common).autoconnect()
+            .sink { [weak self] _ in self?.updatePlayingBar() }
+    }
+
+    deinit {
+        watches.forEach { $0.stop() }
+    }
+
+    var song: SongDraft { state.song }
+
+    /// One model for every Xcode preview. Kotlin's DataStore allows only one open copy of the
+    /// settings file, so previews must share this rather than each making their own.
+    static let preview = AppModel()
+
+    private func updatePlayingBar() {
+        let bar = loop.map { Int($0.currentBar()) }
+        if bar != playingBar { playingBar = bar }
+    }
+}

@@ -1,0 +1,119 @@
+package com.hadihariri.sketchpad.audio
+
+import com.hadihariri.sketchpad.settings.GuitarSound
+import com.hadihariri.sketchpad.song.RhythmPattern
+import com.hadihariri.sketchpad.song.RhythmPatterns
+import com.hadihariri.sketchpad.theory.Chord
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
+
+/** What's looping, and when it started, so the screen can show which bar is playing. */
+data class LoopInfo(val bars: Int, val barMillis: Long, val startedAt: TimeMark) {
+    /** Which bar is sounding right now, 0-based. */
+    fun currentBar(): Int = ((startedAt.elapsedNow().inWholeMilliseconds / barMillis) % bars).toInt()
+}
+
+/**
+ * What screens need from the audio side. Screens depend on this interface rather than on ChordSound,
+ * so previews and tests can pass [SilentSound] and nothing tries to open the speakers.
+ */
+interface Sound {
+    val looping: StateFlow<LoopInfo?>
+    fun play(chord: Chord)
+    /** Plucks one note on top of whatever is playing, without stopping a loop. */
+    fun playNote(midi: Int)
+    fun loop(chords: List<Chord>, tempo: Int, pattern: RhythmPattern = RhythmPatterns.RING)
+    fun stop()
+}
+
+/** Does nothing. For @Preview functions and tests. */
+object SilentSound : Sound {
+    override val looping: StateFlow<LoopInfo?> = MutableStateFlow(null)
+    override fun play(chord: Chord) {}
+    override fun playNote(midi: Int) {}
+    override fun loop(chords: List<Chord>, tempo: Int, pattern: RhythmPattern) {}
+    override fun stop() {}
+}
+
+/**
+ * One place that any screen can ask to play a chord or loop a progression.
+ * It starts with the synth and switches to the recorded guitar once the samples are loaded.
+ */
+class ChordSound(private val files: SampleFiles) : Sound {
+    // Our own coroutine scope: work launched here runs off the UI thread and is cancelled in release().
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val player = createAudioPlayer()
+    // A second player, so single notes can sound over a loop instead of replacing it.
+    private val notePlayer = createAudioPlayer()
+    private var pendingNote: Job? = null
+    private var instrument: ChordInstrument = PluckSynth()
+    private var pending: Job? = null
+
+    private val _looping = MutableStateFlow<LoopInfo?>(null)
+    override val looping: StateFlow<LoopInfo?> = _looping.asStateFlow()
+
+    // Sample sets already read from disk, so switching back and forth in Settings is instant.
+    private val loaded = HashMap<GuitarSound, GuitarSampler>()
+    private var loading: Job? = null
+
+    /**
+     * Switches to another recorded guitar. Until it's loaded (well under a second), the current one keeps
+     * playing. The very first time, that's the synth.
+     */
+    fun useGuitar(sound: GuitarSound) {
+        loading?.cancel()
+        loading = scope.launch {
+            instrument = loaded.getOrPut(sound) { GuitarSampler.load(sound.folder, files) }
+        }
+    }
+
+    override fun play(chord: Chord) = replacePending {
+        _looping.value = null
+        val current = instrument
+        player.play(current.strum(chord.voicing), current.sampleRate)
+    }
+
+    override fun playNote(midi: Int) {
+        pendingNote?.cancel()
+        pendingNote = scope.launch {
+            val current = instrument
+            val samples = current.note(midi)
+            notePlayer.play(ShortArray(samples.size) { (samples[it] * 0.8f * Short.MAX_VALUE).toInt().toShort() }, current.sampleRate)
+        }
+    }
+
+    /** Loops [chords], one per bar, at [tempo] until [stop] or another play. */
+    override fun loop(chords: List<Chord>, tempo: Int, pattern: RhythmPattern) = replacePending {
+        val current = instrument
+        val samples = LoopRenderer.render(current, chords, tempo, pattern)
+        player.loop(samples, current.sampleRate)
+        _looping.value = LoopInfo(chords.size, LoopRenderer.barMillis(tempo), TimeSource.Monotonic.markNow())
+    }
+
+    override fun stop() {
+        pending?.cancel()
+        player.stop()
+        _looping.value = null
+    }
+
+    fun release() {
+        scope.cancel()
+        player.release()
+        notePlayer.release()
+    }
+
+    /** If you tap quickly, only the latest request should make a sound. */
+    private fun replacePending(block: suspend () -> Unit) {
+        pending?.cancel()
+        pending = scope.launch { block() }
+    }
+}

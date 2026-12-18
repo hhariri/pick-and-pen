@@ -1,0 +1,144 @@
+package com.hadihariri.sketchpad.ui.settings
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.hadihariri.sketchpad.audio.Sound
+import com.hadihariri.sketchpad.settings.GuitarSound
+import com.hadihariri.sketchpad.settings.Handedness
+import com.hadihariri.sketchpad.settings.Settings
+import com.hadihariri.sketchpad.settings.SettingsViewModel
+import com.hadihariri.sketchpad.theory.Key
+import com.hadihariri.sketchpad.theory.diatonicChords
+import com.hadihariri.sketchpad.ui.components.PillButton
+import com.hadihariri.sketchpad.ui.SketchpadColours
+import com.hadihariri.sketchpad.ui.components.GlassPanel
+import com.hadihariri.sketchpad.ui.components.SectionLabel
+import com.hadihariri.sketchpad.ui.components.SimpleScreen
+
+/**
+ * Settings. Each setting is its own glass panel, so adding one later means adding one more panel here.
+ */
+@Composable
+fun SettingsScreen(viewModel: SettingsViewModel, sound: Sound, onBack: () -> Unit) {
+    // collectAsStateWithLifecycle: read the StateFlow as Compose state, and stop when the app is in the background.
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    SettingsContent(
+        settings = settings,
+        onHandedness = viewModel::setHandedness,
+        onGuitarSound = viewModel::setGuitarSound,
+        onHear = { sound.play(Key.minor("A").diatonicChords().first().chord) },
+        onBack = onBack,
+    )
+}
+
+/**
+ * The screen itself, given plain values and callbacks rather than a ViewModel. That split is what
+ * makes it easy to @Preview: a preview just passes in some Settings.
+ */
+@Composable
+fun SettingsContent(
+    settings: Settings,
+    onHandedness: (Handedness) -> Unit,
+    onGuitarSound: (GuitarSound) -> Unit,
+    onHear: () -> Unit,
+    onBack: () -> Unit,
+) {
+    SimpleScreen(title = "Settings", onBack = onBack) {
+        GlassPanel {
+            SectionLabel("Fretboard")
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "Which way round the neck is drawn. Left-handed puts the headstock on the right.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = SketchpadColours.subtleText,
+            )
+            Spacer(Modifier.height(14.dp))
+            SegmentedChoice(
+                options = Handedness.entries,
+                selected = settings.handedness,
+                label = { it.label },
+                onSelect = onHandedness,
+            )
+        }
+        Spacer(Modifier.height(14.dp))
+        GlassPanel {
+            SectionLabel("Guitar sound")
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "Three recorded acoustic guitars. Pick the one you like; the whole app uses it.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = SketchpadColours.subtleText,
+            )
+            Spacer(Modifier.height(14.dp))
+            SegmentedChoice(
+                options = GuitarSound.entries,
+                selected = settings.guitarSound,
+                label = { it.label },
+                onSelect = onGuitarSound,
+            )
+            Spacer(Modifier.height(12.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(settings.guitarSound.description, style = MaterialTheme.typography.bodyMedium,
+                    color = SketchpadColours.text, modifier = Modifier.weight(1f))
+                Spacer(Modifier.width(10.dp))
+                // An A minor chord to compare the sounds. Switching loads in the background, so a very
+                // quick tap straight after switching may still play the previous guitar.
+                PillButton("Hear it", onClick = onHear)
+            }
+        }
+    }
+}
+
+/** Two or three options side by side in a pill; the picked one is solid white. */
+@Composable
+private fun <T> SegmentedChoice(options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(CircleShape)
+            .border(1.dp, SketchpadColours.glassBorder, CircleShape)
+            .padding(4.dp)
+            .selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        for (option in options) {
+            val isSelected = option == selected
+            Box(
+                Modifier
+                    .weight(1f)
+                    .clip(CircleShape)
+                    .background(if (isSelected) SketchpadColours.accent else SketchpadColours.glass.copy(alpha = 0f))
+                    .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onSelect(option) })
+                    .padding(vertical = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    label(option),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (isSelected) SketchpadColours.onAccent else SketchpadColours.subtleText,
+                )
+            }
+        }
+    }
+}

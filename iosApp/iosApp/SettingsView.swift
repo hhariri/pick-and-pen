@@ -1,0 +1,70 @@
+import SwiftUI
+import SketchpadCore
+
+/// Settings, as a native iOS form. Each setting is its own section, so adding one later
+/// means adding one more section here (and a field in the Kotlin Settings class).
+struct SettingsView: View {
+    @EnvironmentObject private var model: AppModel
+
+    var body: some View {
+        let settings = model.settings
+        Form {
+            SwiftUI.Section {
+                Picker("Fretboard", selection: handedness) {
+                    ForEach(Music.shared.handednessOptions(), id: \.self) { option in
+                        Text(option.label).tag(option)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .listRowBackground(Stage.glass)
+            } header: {
+                Text("Fretboard")
+            } footer: {
+                Text("Which way round the neck is drawn. Left-handed puts the headstock on the right.")
+            }
+
+            SwiftUI.Section {
+                Picker("Guitar sound", selection: guitarSound) {
+                    ForEach(Music.shared.guitarSounds(), id: \.self) { option in
+                        Text(option.label).tag(option)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .listRowBackground(Stage.glass)
+                HStack {
+                    Text(settings.guitarSound.description_)
+                    Spacer()
+                    // An A minor chord, to compare the sounds. Switching loads in the background,
+                    // so a very quick tap straight after switching may still play the previous guitar.
+                    Button("Hear it") { model.sound.play(chord: Music.shared.sampleChord()) }
+                        .buttonStyle(.bordered)
+                }
+                .listRowBackground(Stage.glass)
+            } header: {
+                Text("Guitar sound")
+            } footer: {
+                Text("Three recorded acoustic guitars. Pick the one you like; the whole app uses it.")
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .stageBackground()
+        .navigationTitle("Settings")
+    }
+
+    // Two-way connections for the pickers: they read the settings, and write through the view model.
+    private var handedness: Binding<Handedness> {
+        Binding(get: { model.settings.handedness }, set: { model.settingsModel.setHandedness(handedness: $0) })
+    }
+
+    private var guitarSound: Binding<GuitarSound> {
+        Binding(get: { model.settings.guitarSound }, set: { model.settingsModel.setGuitarSound(sound: $0) })
+    }
+}
+
+struct SettingsView_Previews: PreviewProvider {
+    static var previews: some View {
+        NavigationStack { SettingsView() }
+            .environmentObject(AppModel.preview)
+            .preferredColorScheme(.dark)
+    }
+}

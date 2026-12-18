@@ -1,0 +1,54 @@
+import SwiftUI
+import SketchpadCore
+
+/// Step 2: starter progressions for the chosen feel. Tap one to pick it and hear it loop;
+/// the chord that's sounding lights up as it plays.
+struct ProgressionStepView: View {
+    @EnvironmentObject private var model: AppModel
+    /// Which card started the loop. The loop itself lives in the Kotlin ChordSound.
+    @State private var playing: Progression?
+
+    var body: some View {
+        let song = model.song
+        if let feel = song.feel, let key = song.key {
+            VStack(spacing: 14) {
+                ForEach(Music.shared.starterProgressions(feel: feel), id: \.self) { progression in
+                    let isPlaying = playing == progression && model.loop != nil
+                    ProgressionCard(
+                        progression: progression,
+                        key: key,
+                        selected: song.progression == progression,
+                        accent: Stage.colours(for: feel),
+                        playingBar: isPlaying ? model.playingBar : nil,
+                        isPlaying: isPlaying,
+                        onPick: {
+                            Haptics.pick()
+                            model.flow.chooseProgression(progression: progression)
+                            playing = progression
+                            model.sound.loop(
+                                chords: Music.shared.chords(progression: progression, key: key),
+                                tempo: song.tempo,
+                                pattern: Music.shared.rhythm(song: song)
+                            )
+                        },
+                        onStop: {
+                            playing = nil
+                            model.sound.stop()
+                        }
+                    )
+                }
+            }
+            // Leaving this step (Next, Back, or opening another screen) stops the music.
+            .onDisappear { model.sound.stop() }
+        }
+    }
+}
+
+struct ProgressionStepView_Previews: PreviewProvider {
+    static var previews: some View {
+        ScrollView { ProgressionStepView().padding(20) }
+            .stageBackground()
+            .environmentObject(AppModel.preview)
+            .preferredColorScheme(.dark)
+    }
+}
