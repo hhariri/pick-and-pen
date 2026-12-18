@@ -92,6 +92,10 @@ fun StructureStep(
     SectionLabel("Chorus chords")
     Spacer(Modifier.height(10.dp))
     val suggestions = remember(verse, feel) { ChorusSuggestions.forVerse(verse, feel) }
+    ChorusSuggestions.intro(verse, feel)?.let { intro ->
+        Text(intro, style = MaterialTheme.typography.bodyMedium, color = SketchpadColours.subtleText)
+        Spacer(Modifier.height(12.dp))
+    }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         for (suggestion in suggestions) {
             val isPlaying = playing == Playing.Chorus(suggestion)

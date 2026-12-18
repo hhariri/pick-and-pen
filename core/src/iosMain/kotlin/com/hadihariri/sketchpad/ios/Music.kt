@@ -70,6 +70,13 @@ object Music {
         return ChorusSuggestions.forVerse(verse, feel)
     }
 
+    /** What every chorus idea has in common, said once above them. Null when there's nothing to say. */
+    fun chorusIntro(song: SongDraft): String? {
+        val verse = song.progression ?: return null
+        val feel = song.feel ?: return null
+        return ChorusSuggestions.intro(verse, feel)
+    }
+
     fun chords(progression: Progression, key: Key): List<Chord> = progression.chordsIn(key)
 
     fun sectionTypes(): List<SectionType> = SectionType.entries

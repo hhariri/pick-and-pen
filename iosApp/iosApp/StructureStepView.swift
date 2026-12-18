@@ -19,6 +19,13 @@ struct StructureStepView: View {
             VStack(alignment: .leading, spacing: 0) {
                 // --- Chorus
                 SectionLabel("Chorus chords").padding(.bottom, 10)
+                if let intro = Music.shared.chorusIntro(song: song) {
+                    Text(intro)
+                        .font(AppFont.bodyMedium)
+                        .foregroundStyle(Stage.subtleText)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.bottom, 12)
+                }
                 VStack(spacing: 12) {
                     ForEach(Music.shared.chorusSuggestions(song: song), id: \.self) { suggestion in
                         let isPlaying = current == .chorus(suggestion)
