@@ -25,6 +25,10 @@ Before opening a pull request, run the tests:
 ./gradlew :core:jvmTest :shared:jvmTest
 ```
 
+## Before you build a feature
+
+Read the [design principles](README.md#design-principles) in the README. The short version: the app teaches people to understand music, not memorise it, so every feature should be able to explain why it works, right where it shows up.
+
 ## How the code is organised
 
 The music logic lives in `core` and runs on every platform. The screens live in two places: Compose in `shared` (Android, desktop, web) and SwiftUI in `iosApp` (iPhone). A change to how a screen looks or behaves usually needs making in both, so please say in your pull request if you only did one, and someone can pick up the other. The README has a table of what lives where.

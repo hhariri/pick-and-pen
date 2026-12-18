@@ -19,6 +19,19 @@ It runs on **Android, iPhone, desktop and the web**. The music logic (theory, su
 
 Every screen is in **[docs/SCREENS.md](docs/SCREENS.md)**.
 
+## Design principles
+
+Song Sketchpad is a learning app first. Writing songs is how you learn, and the goal is that one day you don't need the app. Every feature should follow these:
+
+1. **Understand, then do.** Anything the app shows can answer "why?" right where it appears, in a line or two and with sound where it helps. "Why" lives on every screen, never in a separate corner.
+2. **Guess before we tell.** Ask first ("which note makes this minor?"), explain after. Working something out sticks far better than being told.
+3. **Help fades.** Labels, hints and suggestions step back as you get things right, and come back when you slip.
+4. **Rules over shapes.** Teach the formula (1 b3 5) and let the shapes follow. One idea should unlock ten chords.
+5. **Use it straight away.** Every idea ends in your own music: a song, a loop, a solo.
+6. **Ears first.** You hear every idea before you read about it.
+
+If a new feature only gives people something to memorise, it doesn't fit yet.
+
 ## Running it
 
 | Platform | How | Shared with others? |
