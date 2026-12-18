@@ -145,7 +145,7 @@ fun CircleOfFifthsPreview() = SketchpadTheme {
 @Preview(widthDp = 400, heightDp = 860)
 @Composable
 fun HomePreview() = SketchpadTheme {
-    com.hadihariri.sketchpad.ui.learn.HomeScreen(setOf("intervals"), {}, {}, {})
+    com.hadihariri.sketchpad.ui.learn.HomeScreen(com.hadihariri.sketchpad.learn.Progress(setOf("intervals"), mapOf("chords" to 2)), {}, {}, {})
 }
 
 @Composable

@@ -10,14 +10,18 @@ struct LessonView: View {
     let onClose: () -> Void
     let onFinished: () -> Void
     let onOpenCompose: () -> Void
+    /// Told the page you're on, so Home can bring you back to it. Nil when this visit shouldn't count.
+    var onPage: ((Int) -> Void)? = nil
 
     @State private var page: Int
     /// Made once per lesson, so a sound still playing can be cut off when you move on.
     @State private var player: LessonPlayer
 
     init(lesson: LearnLesson, sound: ChordSound, startPage: Int = 0,
-         onClose: @escaping () -> Void, onFinished: @escaping () -> Void, onOpenCompose: @escaping () -> Void) {
+         onClose: @escaping () -> Void, onFinished: @escaping () -> Void, onOpenCompose: @escaping () -> Void,
+         onPage: ((Int) -> Void)? = nil) {
         self.lesson = lesson
+        self.onPage = onPage
         self.onClose = onClose
         self.onFinished = onFinished
         self.onOpenCompose = onOpenCompose
@@ -59,6 +63,8 @@ struct LessonView: View {
             footer()
         }
         .padding(.horizontal, 20)
+        .onAppear { onPage?(page) }
+        .onChange(of: page) { now in onPage?(now) }
         .stageBackground()
         .toolbar(.hidden, for: .navigationBar)
         .onDisappear { player.stop() }

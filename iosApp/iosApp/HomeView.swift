@@ -1,39 +1,43 @@
 import SwiftUI
 import SketchpadCore
 
-/// Home: what to do next, and every skill as a card. New skills become new cards, so the app can grow
-/// without new tabs. Compose is one of the cards: it's where you use what you've learned.
+/// Home: every skill as a card. The first time, a welcome points you at Intervals; after that a slim
+/// "Continue" bar takes you back to where you were, and each card shows how far you've got.
+/// New skills become new cards, so the app can grow without new tabs. Compose is one of the cards.
 /// The same screen as HomeScreen.kt in the Compose app.
 struct HomeView: View {
     @EnvironmentObject private var model: AppModel
     let open: (Route) -> Void
 
     var body: some View {
-        let done = model.done
+        let progress = model.progress
         let lessons = learning.lessons()
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
-                    Text("What's next").font(AppFont.display).foregroundStyle(Stage.text)
+                    Text("Song Sketchpad").font(AppFont.display).foregroundStyle(Stage.text)
+                        .lineLimit(1).minimumScaleFactor(0.7)
                     Spacer()
                     CircleButton(symbol: "gearshape", size: 44) { open(.settings) }
                         .accessibilityLabel("Settings")
                 }
                 .padding(.top, 14)
 
-                upNext(done: done, lessons: lessons)
+                if progress.isFirstLaunch {
+                    welcome(lessons[0])
+                } else {
+                    continueBar(progress)
+                }
 
                 SectionLabel("Your skills")
                 skillRow(
-                    SkillCard(symbol: "ruler", title: lessons[0].title, blurb: lessons[0].subtitle, colour: Stage.root,
-                              done: done.contains(lessons[0].id)) { open(.lesson(lessons[0].id)) },
-                    SkillCard(symbol: "square.grid.3x3", title: lessons[1].title, blurb: lessons[1].subtitle, colour: Stage.flatThird,
-                              done: done.contains(lessons[1].id)) { open(.lesson(lessons[1].id)) }
+                    card(lessons[0], symbol: "ruler", colour: Stage.root, progress: progress),
+                    card(lessons[1], symbol: "square.grid.3x3", colour: Stage.flatThird, progress: progress)
                 )
                 skillRow(
-                    SkillCard(symbol: "pianokeys", title: lessons[2].title, blurb: lessons[2].subtitle, colour: Stage.third,
-                              done: done.contains(lessons[2].id)) { open(.lesson(lessons[2].id)) },
-                    SkillCard(symbol: "music.note.list", title: "Compose", blurb: "Put what you know into a real song", colour: Stage.fifth) { open(.compose) }
+                    card(lessons[2], symbol: "pianokeys", colour: Stage.third, progress: progress),
+                    SkillCard(symbol: "music.note.list", title: "Compose", blurb: "Put what you know into a real song", colour: Stage.fifth,
+                              status: SketchpadCore.Progress.companion.COMPOSE_STATUS) { open(.compose) }
                 )
                 skillRow(
                     SkillCard(symbol: "metronome", title: "Rhythm", blurb: "Strum and fingerpick patterns", colour: Stage.flatThird),
@@ -51,27 +55,31 @@ struct HomeView: View {
         .toolbar(.hidden, for: .navigationBar)
     }
 
+    private func card(_ lesson: LearnLesson, symbol: String, colour: Color, progress: SketchpadCore.Progress) -> SkillCard {
+        SkillCard(symbol: symbol, title: lesson.title, blurb: lesson.subtitle, colour: colour,
+                  status: progress.status(lesson: lesson), done: progress.isDone(lesson: lesson)) { open(.lesson(lesson.id)) }
+    }
+
+    /// The first time: what the app is for, and one clear place to start.
     @ViewBuilder
-    private func upNext(done: Set<String>, lessons: [LearnLesson]) -> some View {
+    private func welcome(_ first: LearnLesson) -> some View {
+        Text(SketchpadCore.Progress.companion.WELCOME).font(AppFont.body).foregroundStyle(Stage.subtleText)
+            .fixedSize(horizontal: false, vertical: true)
         VStack(alignment: .leading, spacing: 8) {
-            if let next = learning.nextLesson(done: done) {
-                SectionLabel("Up next · Lesson \(learning.number(lesson: next)) of \(lessons.count)")
-                Text(next.title).font(AppFont.headline).foregroundStyle(Stage.text)
-                Text(next.subtitle).font(AppFont.bodyMedium).foregroundStyle(Stage.text.opacity(0.9))
-                    .fixedSize(horizontal: false, vertical: true)
-                PrimaryButton(title: done.isEmpty ? "Start" : "Continue") { open(.lesson(next.id)) }
-                    .frame(width: 160)
-                    .padding(.top, 4)
-            } else {
-                SectionLabel("Up next")
-                Text("Use what you know").font(AppFont.headline).foregroundStyle(Stage.text)
-                Text("You've done every lesson so far. Put them to work in a song, or go back to any lesson from below.")
-                    .font(AppFont.bodyMedium).foregroundStyle(Stage.text.opacity(0.9))
-                    .fixedSize(horizontal: false, vertical: true)
-                PrimaryButton(title: "Open Compose") { open(.compose) }
-                    .frame(width: 180)
-                    .padding(.top, 4)
+            SectionLabel(SketchpadCore.Progress.companion.START_HERE)
+            Text(first.title).font(AppFont.headline).foregroundStyle(Stage.text)
+            Text("\(first.subtitle). \(SketchpadCore.Progress.companion.FIRST_LESSON_NOTE)")
+                .font(AppFont.bodyMedium).foregroundStyle(Stage.text.opacity(0.9))
+                .fixedSize(horizontal: false, vertical: true)
+            PrimaryButton(title: "Start with \(first.title)") { open(.lesson(first.id)) }
+                .frame(width: 220)
+                .padding(.top, 4)
+            Button { open(.compose) } label: {
+                Text(SketchpadCore.Progress.companion.JUMP_TO_COMPOSE).font(AppFont.bodyMedium).underline()
+                    .foregroundStyle(Stage.text.opacity(0.9))
             }
+            .buttonStyle(.plain)
+            .padding(.top, 4)
         }
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -79,6 +87,44 @@ struct HomeView: View {
             LinearGradient(colors: [Color(hex: 0xFF6A5AE0), Color(hex: 0xFFC2304F)], startPoint: .topLeading, endPoint: .bottomTrailing),
             in: RoundedRectangle(cornerRadius: 24, style: .continuous)
         )
+    }
+
+    /// After the first time: one slim bar back to where you were, or to Compose once every lesson's done.
+    private func continueBar(_ progress: SketchpadCore.Progress) -> some View {
+        let lesson = progress.current
+        return Button {
+            if let lesson { open(.lesson(lesson.id)) } else { open(.compose) }
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "play.fill").font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(Stage.onRoot)
+                    .frame(width: 40, height: 40)
+                    .background(Stage.root, in: Circle())
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(progress.continueTitle ?? SketchpadCore.Progress.companion.ALL_DONE_TITLE)
+                        .font(AppFont.titleMedium).foregroundStyle(Stage.text)
+                    Text(progress.continueDetail ?? SketchpadCore.Progress.companion.ALL_DONE)
+                        .font(AppFont.bodySmall).foregroundStyle(Stage.subtleText)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let lesson {
+                        GeometryReader { geo in
+                            ZStack(alignment: .leading) {
+                                Capsule().fill(Stage.faint)
+                                Capsule().fill(Stage.root).frame(width: geo.size.width * CGFloat(progress.fraction(lesson: lesson)))
+                            }
+                        }
+                        .frame(height: 4)
+                        .padding(.top, 4)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Stage.glass, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Stage.glassBorder))
+        }
+        .buttonStyle(.plain)
     }
 
     /// Two cards side by side, both as tall as the taller one.
@@ -97,8 +143,9 @@ private struct SkillCard: View {
     let title: String
     let blurb: String
     let colour: Color
-    /// nil: no progress to show.
-    var done: Bool? = nil
+    /// The small progress line, e.g. "Page 3 of 8". Nil for skills that aren't built yet.
+    var status: String? = nil
+    var done: Bool = false
     var action: (() -> Void)? = nil
 
     var body: some View {
@@ -120,8 +167,8 @@ private struct SkillCard: View {
                 }
                 Text(blurb).font(AppFont.bodySmall).foregroundStyle(Stage.subtleText)
                     .fixedSize(horizontal: false, vertical: true)
-                if done == true {
-                    Text("Done ✓").font(AppFont.labelMedium).foregroundStyle(Stage.success)
+                if let status {
+                    Text(status).font(AppFont.labelMedium).foregroundStyle(done ? Stage.success : Stage.subtleText)
                 }
                 Spacer(minLength: 0)
             }

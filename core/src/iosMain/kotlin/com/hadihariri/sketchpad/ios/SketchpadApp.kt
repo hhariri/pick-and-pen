@@ -1,5 +1,7 @@
 package com.hadihariri.sketchpad.ios
 
+import com.hadihariri.sketchpad.learn.Progress
+
 import com.hadihariri.sketchpad.audio.ChordSound
 import com.hadihariri.sketchpad.audio.LoopInfo
 import com.hadihariri.sketchpad.audio.SampleFiles
@@ -63,6 +65,14 @@ class SketchpadApp {
 
     /** The ids of the lessons you've finished, now and after every change. Home uses it to pick what's next. */
     fun watchDone(onChange: (Set<String>) -> Unit): Watching = watch(storage.learning.done, onChange)
+
+    /** Which lessons you've finished and the page you were on in each, now and after every change. */
+    fun watchProgress(onChange: (Progress) -> Unit): Watching = watch(storage.learning.progress, onChange)
+
+    /** Remembers you're on [page] of [lessonId], so Home's "Continue" can bring you back. */
+    fun reachPage(lessonId: String, page: Int) {
+        scope.launch { storage.learning.reachPage(lessonId, page) }
+    }
 
     /** Remembers that you finished a lesson. */
     fun markDone(lessonId: String) {

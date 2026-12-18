@@ -19,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -55,8 +56,11 @@ fun LessonScreen(
     onFinished: () -> Unit,
     onOpenCompose: () -> Unit,
     startPage: Int = 0,
+    /** Told the page you're on, so Home can bring you back to it. Null when this visit shouldn't count. */
+    onPage: ((Int) -> Unit)? = null,
 ) {
     var page by rememberSaveable(lesson.id) { mutableIntStateOf(startPage) }
+    LaunchedEffect(page) { onPage?.invoke(page) }
     val player = rememberLessonPlayer(sound)
     val leftHanded = handedness == Handedness.LEFT
     val titles = when (lesson) {

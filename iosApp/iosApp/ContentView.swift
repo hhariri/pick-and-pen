@@ -27,16 +27,20 @@ struct ContentView: View {
                 .navigationDestination(for: Route.self) { route in
                     switch route {
                     case .lesson(let id):
+                        // Opens where you left it, and remembers where you get to.
+                        let lesson = learning.lesson(id: id)
                         LessonView(
-                            lesson: learning.lesson(id: id),
+                            lesson: lesson,
                             sound: model.sound,
+                            startPage: Int(model.progress.resumePage(lesson: lesson)),
                             onClose: { path.removeLast() },
                             onFinished: {
                                 model.markDone(id)
                                 path.removeLast()
                             },
                             // Compose replaces the lesson, so closing Compose comes back to Home.
-                            onOpenCompose: { path = [.compose] }
+                            onOpenCompose: { path = [.compose] },
+                            onPage: { model.reachPage(id, $0) }
                         )
                     case .lessonPage(let id, let page):
                         // Opened from inside Compose: closing or finishing goes back there.

@@ -26,8 +26,8 @@ final class AppModel: ObservableObject {
     @Published private(set) var loop: LoopInfo?
     /// The bar that's sounding right now (counting from 0), while something loops.
     @Published private(set) var playingBar: Int?
-    /// The ids of the lessons you've finished. Home uses it to pick what's next.
-    @Published private(set) var done: Set<String> = []
+    /// Which lessons you've finished and the page you were on in each. Home uses it for "Continue".
+    @Published private(set) var progress = SketchpadCore.Progress(done: [], pages: [:])
 
     private var watches: [Watching] = []
     private var ticker: AnyCancellable?
@@ -37,7 +37,7 @@ final class AppModel: ObservableObject {
         settings = app.currentSettings()
         watches.append(app.watchFlow { [weak self] in self?.state = $0 })
         watches.append(app.watchSettings { [weak self] in self?.settings = $0 })
-        watches.append(app.watchDone { [weak self] in self?.done = $0 })
+        watches.append(app.watchProgress { [weak self] in self?.progress = $0 })
         watches.append(app.watchLoop { [weak self] in
             self?.loop = $0
             self?.updatePlayingBar()
@@ -53,6 +53,9 @@ final class AppModel: ObservableObject {
     }
 
     var song: SongDraft { state.song }
+
+    /// Remembers the page you're on in a lesson.
+    func reachPage(_ lessonId: String, _ page: Int) { app.reachPage(lessonId: lessonId, page: Int32(page)) }
 
     /// Remembers that you finished a lesson.
     func markDone(_ lessonId: String) { app.markDone(lessonId: lessonId) }

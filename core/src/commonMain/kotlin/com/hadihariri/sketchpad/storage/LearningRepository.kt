@@ -6,20 +6,40 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.hadihariri.sketchpad.learn.Learn
 import com.hadihariri.sketchpad.learn.LearnLesson
+import com.hadihariri.sketchpad.learn.Progress
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-/** Remembers which lessons you've finished, so Home knows what comes next. */
+/** Remembers which lessons you've finished and the page you were on in each, so Home knows what comes next. */
 class LearningRepository(private val dataStore: DataStore<Preferences>) {
 
     val done: Flow<Set<String>> = dataStore.data.map { it[DONE] ?: emptySet() }
+
+    val progress: Flow<Progress> = dataStore.data.map { prefs ->
+        Progress(prefs[DONE] ?: emptySet(), decode(prefs[PAGES]))
+    }
 
     suspend fun markDone(lessonId: String) {
         dataStore.edit { it[DONE] = (it[DONE] ?: emptySet()) + lessonId }
     }
 
+    /** Remembers you're on [page] of [lessonId], so "Continue" can bring you back to it. */
+    suspend fun reachPage(lessonId: String, page: Int) {
+        dataStore.edit { prefs ->
+            val pages = decode(prefs[PAGES]) + (lessonId to page)
+            prefs[PAGES] = pages.map { (id, p) -> "$id:$p" }.toSet()
+        }
+    }
+
     private companion object {
         val DONE = stringSetPreferencesKey("lessons_done")
+        val PAGES = stringSetPreferencesKey("lesson_pages")
+
+        /** Pages are kept as "chords:2" strings, one per lesson. */
+        fun decode(entries: Set<String>?): Map<String, Int> = entries.orEmpty().mapNotNull { entry ->
+            val id = entry.substringBefore(':')
+            entry.substringAfter(':').toIntOrNull()?.let { id to it }
+        }.toMap()
     }
 }
 

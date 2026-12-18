@@ -34,7 +34,8 @@ import kotlinx.serialization.Serializable
 // The app's screens. Each route is a type, so navigating is checked by the compiler:
 // you can't navigate to a screen that doesn't exist or forget an argument.
 @Serializable object HomeRoute
-@Serializable data class LessonRoute(val lessonId: String, val page: Int = 0)
+/** A lesson. With no [page] it opens where you left it and remembers where you get to; with one, it opens there and doesn't. */
+@Serializable data class LessonRoute(val lessonId: String, val page: Int? = null)
 @Serializable object FlowRoute
 @Serializable object SettingsRoute
 @Serializable object WhyRoute
@@ -62,15 +63,15 @@ fun App(storage: AppStorage) {
         LaunchedEffect(settings.guitarSound) { sound.useGuitar(settings.guitarSound) }
         LaunchedEffect(settings.playbackSpeed) { sound.pace = settings.playbackSpeed }
 
-        // Which lessons you've finished, so Home knows what's next.
-        val done by storage.learning.done.collectAsStateWithLifecycle(emptySet())
+        // Which lessons you've finished and where you are in each, so Home knows what's next.
+        val progress by storage.learning.progress.collectAsStateWithLifecycle(null)
         val openLesson = { lesson: LearnLesson -> navController.navigate(LessonRoute(lesson.id)) }
         val openCompose = { navController.navigate(FlowRoute) { popUpTo(HomeRoute) } }
 
         NavHost(navController, startDestination = HomeRoute) {
             composable<HomeRoute> {
                 HomeScreen(
-                    done = done,
+                    progress = progress ?: return@composable,
                     onOpenLesson = openLesson,
                     onOpenCompose = openCompose,
                     onOpenSettings = { navController.navigate(SettingsRoute) },
@@ -80,6 +81,8 @@ fun App(storage: AppStorage) {
                 val route = entry.toRoute<LessonRoute>()
                 val lesson = Learn.lesson(route.lessonId)
                 val scope = rememberCoroutineScope()
+                // Read once on the way in, so the page doesn't jump as it's saved.
+                val resume = remember(route) { route.page ?: progress?.resumePage(lesson) ?: 0 }
                 LessonScreen(
                     lesson = lesson,
                     sound = sound,
@@ -90,7 +93,8 @@ fun App(storage: AppStorage) {
                         navController.popBackStack()
                     },
                     onOpenCompose = openCompose,
-                    startPage = route.page,
+                    startPage = resume,
+                    onPage = if (route.page == null) { p -> scope.launch { storage.learning.reachPage(lesson.id, p) } } else null,
                 )
             }
             composable<FlowRoute> {
