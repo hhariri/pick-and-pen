@@ -49,7 +49,7 @@ struct FlowView: View {
     private func stepContent(_ step: Step) -> some View {
         switch step {
         case Step.feel: FeelStepView()
-        case Step.progression: ProgressionStepView()
+        case Step.progression: ProgressionStepView(onOpenNumbers: { open(.lessonPage("keys", keysNumbersPage)) })
         case Step.structure: StructureStepView()
         case Step.rhythm: RhythmStepView()
         case Step.play: PlayStepView(openSettings: { open(.settings) })

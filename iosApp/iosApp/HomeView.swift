@@ -31,13 +31,18 @@ struct HomeView: View {
                               done: done.contains(lessons[1].id)) { open(.lesson(lessons[1].id)) }
                 )
                 skillRow(
-                    SkillCard(symbol: "music.note.list", title: "Compose", blurb: "Put what you know into a real song", colour: Stage.fifth) { open(.compose) },
-                    SkillCard(symbol: "metronome", title: "Rhythm", blurb: "Strum and fingerpick patterns", colour: Stage.flatThird)
+                    SkillCard(symbol: "pianokeys", title: lessons[2].title, blurb: lessons[2].subtitle, colour: Stage.third,
+                              done: done.contains(lessons[2].id)) { open(.lesson(lessons[2].id)) },
+                    SkillCard(symbol: "music.note.list", title: "Compose", blurb: "Put what you know into a real song", colour: Stage.fifth) { open(.compose) }
                 )
                 skillRow(
-                    SkillCard(symbol: "chart.bar", title: "Scales", blurb: "Where the good notes live", colour: Stage.third),
-                    SkillCard(symbol: "arrow.up.right", title: "Bends", blurb: "Hit the right pitch every time", colour: Stage.flatSeventh)
+                    SkillCard(symbol: "metronome", title: "Rhythm", blurb: "Strum and fingerpick patterns", colour: Stage.flatThird),
+                    SkillCard(symbol: "chart.bar", title: "Scales", blurb: "Where the good notes live", colour: Stage.third)
                 )
+                HStack(alignment: .top, spacing: 10) {
+                    SkillCard(symbol: "arrow.up.right", title: "Bends", blurb: "Hit the right pitch every time", colour: Stage.flatSeventh)
+                    Color.clear.frame(maxWidth: .infinity)
+                }
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 16)

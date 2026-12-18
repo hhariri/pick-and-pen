@@ -7,11 +7,23 @@ struct ProgressionStepView: View {
     @EnvironmentObject private var model: AppModel
     /// Which card started the loop. The loop itself lives in the Kotlin ChordSound.
     @State private var playing: Progression?
+    /// Opens the Keys page that explains I, vi and bVII.
+    var onOpenNumbers: (() -> Void)? = nil
 
     var body: some View {
         let song = model.song
         if let feel = song.feel, let key = song.key {
             VStack(spacing: 14) {
+                if let onOpenNumbers {
+                    Button {
+                        model.sound.stop()
+                        onOpenNumbers()
+                    } label: {
+                        Text("What do I, vi and bVII mean?").font(AppFont.bodyMedium).underline().foregroundStyle(Stage.root)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .buttonStyle(.plain)
+                }
                 ForEach(Music.shared.starterProgressions(feel: feel), id: \.self) { progression in
                     let isPlaying = playing == progression && model.loop != nil
                     ProgressionCard(

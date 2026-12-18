@@ -452,14 +452,26 @@ private struct ManyPlaces: View {
 private struct HearItInASong: View {
     @EnvironmentObject private var model: AppModel
     let onOpenCompose: () -> Void
-    private let loop = [chord("C", .major), chord("A", .minor), chord("F", .major), chord("G", .major)]
+    private let inKey = InAKey.shared
+    @State private var outsider = false
+    @State private var picked: Int?
 
     var body: some View {
+        let symbols = inKey.loop.map { outsider && $0 == inKey.REPLACES ? inKey.OUTSIDER : $0 }
+        let loop = symbols.map { inKey.chord(symbol: $0) }
         let looping = model.loop != nil
+        // The chord whose notes the strip shows: the one playing, else the one tapped.
+        let shownIndex = model.playingBar ?? picked
+        let shown = shownIndex.map { loop[$0] }
+        let keyNotes = Set(inKey.key.scale.map { $0.name })
+        let chordNotes = shown.map { Set($0.notes.map { $0.name }) }
         BodyText("A loop with the labels left on. Watch the middle badge as it plays.")
         LessonPanel {
             ForEach(Array(loop.enumerated()), id: \.offset) { i, c in
-                RecipeRow(chord: c, highlighted: model.playingBar == i) { model.sound.play(chord: c) }
+                RecipeRow(chord: c, highlighted: model.playingBar == i || (model.playingBar == nil && picked == i)) {
+                    picked = i
+                    model.sound.play(chord: c)
+                }
             }
         }
         PlayButton(looping ? "Stop" : "Play the loop", highlighted: true) {
@@ -470,6 +482,20 @@ private struct HearItInASong: View {
             }
         }
         BodyText("Three of these chords have a 3. Am has a b3, and that's the bar where the loop turns darker.")
+        BodyText(inKey.WHY_THESE)
+        NoteStrip(names: Keys.shared.SHARP_NAMES,
+                  lit: chordNotes.map { $0.intersection(keyNotes) } ?? keyNotes,
+                  outside: chordNotes.map { $0.subtracting(keyNotes) } ?? Set(symbols.flatMap { inKey.outsideNotes(symbol: $0) }))
+        SmallText(shown.map { "\($0.symbol): \($0.notes.map { $0.name }.joined(separator: " "))" }
+                  ?? "The seven notes of C. Tap a chord, or play the loop, to see its three.")
+        BodyText(inKey.NEIGHBOURS)
+        PlayButton(outsider ? "Put G back" : "Swap in an outsider: F# for G") {
+            outsider.toggle()
+            model.sound.stop()
+            picked = outsider ? inKey.loop.firstIndex(of: inKey.REPLACES) : nil
+        }
+        if outsider { BodyText(inKey.OUTSIDER_TEXT) }
+        SmallText(inKey.NEXT)
         OutlineButton("Write with chords in Compose") {
             model.sound.stop()
             onOpenCompose()

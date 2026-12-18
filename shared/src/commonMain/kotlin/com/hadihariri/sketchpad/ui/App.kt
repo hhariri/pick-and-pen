@@ -28,12 +28,13 @@ import com.hadihariri.sketchpad.ui.flow.FlowScreen
 import com.hadihariri.sketchpad.flow.FlowViewModel
 import com.hadihariri.sketchpad.ui.settings.SettingsScreen
 import com.hadihariri.sketchpad.settings.SettingsViewModel
+import com.hadihariri.sketchpad.ui.learn.KEYS_NUMBERS_PAGE
 import kotlinx.serialization.Serializable
 
 // The app's screens. Each route is a type, so navigating is checked by the compiler:
 // you can't navigate to a screen that doesn't exist or forget an argument.
 @Serializable object HomeRoute
-@Serializable data class LessonRoute(val lessonId: String)
+@Serializable data class LessonRoute(val lessonId: String, val page: Int = 0)
 @Serializable object FlowRoute
 @Serializable object SettingsRoute
 @Serializable object WhyRoute
@@ -76,7 +77,8 @@ fun App(storage: AppStorage) {
                 )
             }
             composable<LessonRoute> { entry ->
-                val lesson = Learn.lesson(entry.toRoute<LessonRoute>().lessonId)
+                val route = entry.toRoute<LessonRoute>()
+                val lesson = Learn.lesson(route.lessonId)
                 val scope = rememberCoroutineScope()
                 LessonScreen(
                     lesson = lesson,
@@ -88,6 +90,7 @@ fun App(storage: AppStorage) {
                         navController.popBackStack()
                     },
                     onOpenCompose = openCompose,
+                    startPage = route.page,
                 )
             }
             composable<FlowRoute> {
@@ -97,6 +100,7 @@ fun App(storage: AppStorage) {
                     handedness = settings.handedness,
                     onOpenSettings = { navController.navigate(SettingsRoute) },
                     onOpenCircle = { navController.navigate(WhyRoute) },
+                    onOpenNumbers = { navController.navigate(LessonRoute(Learn.keys.id, KEYS_NUMBERS_PAGE)) },
                     onHome = { navController.popBackStack(HomeRoute, inclusive = false) },
                 )
             }

@@ -10,7 +10,9 @@ object Learn {
     val intervals = LearnLesson("intervals", "Intervals", "The distances every chord and scale is built from", 7)
     val chords = LearnLesson("chords", "Chords", "Take chords apart, then build your own", 8)
 
-    val path = listOf(intervals, chords)
+    val keys = LearnLesson("keys", "Keys", "How a key picks its notes and chords", 6)
+
+    val path = listOf(intervals, chords, keys)
 
     fun lesson(id: String): LearnLesson = path.first { it.id == id }
 }

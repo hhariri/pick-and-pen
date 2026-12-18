@@ -47,7 +47,7 @@ import com.hadihariri.sketchpad.ui.components.PrimaryButton
 import com.hadihariri.sketchpad.ui.components.SectionLabel
 
 /** Which little drawing a skill card gets. */
-enum class SkillIcon { INTERVALS, CHORDS, COMPOSE, RHYTHM, SCALES, BENDS }
+enum class SkillIcon { INTERVALS, CHORDS, KEYS, COMPOSE, RHYTHM, SCALES, BENDS }
 
 /**
  * Home: what to do next, and every skill as a card. New skills become new cards, so the app can grow
@@ -104,13 +104,18 @@ fun HomeScreen(
         }
         // IntrinsicSize.Min makes both cards in a row as tall as the taller one.
         Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            val k = Learn.keys
+            SkillCard(SkillIcon.KEYS, k.title, k.subtitle, SketchpadColours.third, k.id in done, { onOpenLesson(k) }, Modifier.weight(1f).fillMaxHeight())
             SkillCard(SkillIcon.COMPOSE, "Compose", "Put what you know into a real song", SketchpadColours.fifth, null, onOpenCompose, Modifier.weight(1f).fillMaxHeight())
-            SkillCard(SkillIcon.RHYTHM, "Rhythm", "Strum and fingerpick patterns", SketchpadColours.flatThird, null, null, Modifier.weight(1f).fillMaxHeight())
         }
         // IntrinsicSize.Min makes both cards in a row as tall as the taller one.
         Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            SkillCard(SkillIcon.RHYTHM, "Rhythm", "Strum and fingerpick patterns", SketchpadColours.flatThird, null, null, Modifier.weight(1f).fillMaxHeight())
             SkillCard(SkillIcon.SCALES, "Scales", "Where the good notes live", SketchpadColours.third, null, null, Modifier.weight(1f).fillMaxHeight())
+        }
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             SkillCard(SkillIcon.BENDS, "Bends", "Hit the right pitch every time", SketchpadColours.flatSeventh, null, null, Modifier.weight(1f).fillMaxHeight())
+            Spacer(Modifier.weight(1f))
         }
         Spacer(Modifier.height(8.dp))
     }
@@ -178,6 +183,12 @@ private fun SkillGlyph(icon: SkillIcon) {
             SkillIcon.SCALES -> {
                 for (j in 0..2) drawLine(c, Offset(0f, w * (0.2f + j * 0.3f)), Offset(w, w * (0.2f + j * 0.3f)), s.width * 0.7f)
                 drawCircle(c, w * 0.11f, Offset(w * 0.3f, w * 0.2f)); drawCircle(c, w * 0.11f, Offset(w * 0.65f, w * 0.5f)); drawCircle(c, w * 0.11f, Offset(w * 0.4f, w * 0.8f))
+            }
+            SkillIcon.KEYS -> {
+                // Piano keys: an outline split into four white keys, with three black keys on top.
+                drawRect(c, Offset(w * 0.05f, w * 0.15f), androidx.compose.ui.geometry.Size(w * 0.9f, w * 0.7f), style = Stroke(s.width * 0.7f))
+                for (i in 1..3) drawLine(c, Offset(w * (0.05f + i * 0.225f), w * 0.15f), Offset(w * (0.05f + i * 0.225f), w * 0.85f), s.width * 0.6f)
+                for (i in 1..3) drawRect(c, Offset(w * (0.05f + i * 0.225f) - w * 0.06f, w * 0.15f), androidx.compose.ui.geometry.Size(w * 0.12f, w * 0.38f))
             }
             SkillIcon.BENDS -> {
                 drawPath(Path().apply { moveTo(w * 0.25f, w * 0.95f); lineTo(w * 0.25f, w * 0.55f); quadraticTo(w * 0.25f, w * 0.15f, w * 0.85f, w * 0.15f) }, c, style = s)

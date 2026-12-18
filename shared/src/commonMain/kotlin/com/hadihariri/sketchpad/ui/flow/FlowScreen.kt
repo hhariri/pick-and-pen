@@ -32,6 +32,8 @@ fun FlowScreen(
     onOpenCircle: () -> Unit,
     handedness: Handedness = Handedness.RIGHT,
     onHome: (() -> Unit)? = null,
+    /** Opens the Keys page that explains I, vi and bVII. Null hides the link. */
+    onOpenNumbers: (() -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var confirmingStartOver by remember { mutableStateOf(false) }
@@ -79,6 +81,7 @@ fun FlowScreen(
                 song = state.song,
                 sound = sound,
                 onProgressionChosen = viewModel::chooseProgression,
+                onOpenNumbers = onOpenNumbers,
             )
             Step.STRUCTURE -> StructureStep(
                 song = state.song,

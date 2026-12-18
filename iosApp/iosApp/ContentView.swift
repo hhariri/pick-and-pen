@@ -6,8 +6,10 @@ enum Route: Hashable {
     case settings
     case why
     case circle
-    /// A lesson, by its id ("intervals" or "chords").
+    /// A lesson, by its id ("intervals", "chords" or "keys").
     case lesson(String)
+    /// A lesson opened at one page, e.g. Keys' numbers page from Compose.
+    case lessonPage(String, Int)
     /// The guided flow for writing a song.
     case compose
 }
@@ -35,6 +37,16 @@ struct ContentView: View {
                             },
                             // Compose replaces the lesson, so closing Compose comes back to Home.
                             onOpenCompose: { path = [.compose] }
+                        )
+                    case .lessonPage(let id, let page):
+                        // Opened from inside Compose: closing or finishing goes back there.
+                        LessonView(
+                            lesson: learning.lesson(id: id),
+                            sound: model.sound,
+                            startPage: page,
+                            onClose: { path.removeLast() },
+                            onFinished: { path.removeLast() },
+                            onOpenCompose: { path.removeLast() }
                         )
                     case .compose:
                         FlowView(open: { path.append($0) }, onHome: { path.removeAll() })

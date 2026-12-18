@@ -25,7 +25,13 @@ struct LessonView: View {
         _player = State(initialValue: LessonPlayer(sound: sound))
     }
 
-    private var isIntervals: Bool { lesson.id == "intervals" }
+    private var titles: [String] {
+        switch lesson.id {
+        case "intervals": return intervalsTitles
+        case "keys": return keysTitles
+        default: return chordsTitles
+        }
+    }
     private var pages: Int { Int(lesson.pages) }
 
     var body: some View {
@@ -35,13 +41,13 @@ struct LessonView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     SectionLabel("\(lesson.title) · \(page + 1) of \(pages)")
-                    Text((isIntervals ? intervalsTitles : chordsTitles)[page])
+                    Text(titles[page])
                         .font(AppFont.headline).foregroundStyle(Stage.text)
                         .fixedSize(horizontal: false, vertical: true)
-                    if isIntervals {
-                        IntervalsPage(page: page, player: player, leftHanded: leftHanded)
-                    } else {
-                        ChordsPage(page: page, player: player, leftHanded: leftHanded, onOpenCompose: onOpenCompose)
+                    switch lesson.id {
+                    case "intervals": IntervalsPage(page: page, player: player, leftHanded: leftHanded)
+                    case "keys": KeysPage(page: page, player: player, leftHanded: leftHanded)
+                    default: ChordsPage(page: page, player: player, leftHanded: leftHanded, onOpenCompose: onOpenCompose)
                     }
                 }
                 .padding(.top, 18)

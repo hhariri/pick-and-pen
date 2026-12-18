@@ -60,6 +60,7 @@ fun ProgressionStep(
     song: SongDraft,
     sound: Sound,
     onProgressionChosen: (Progression) -> Unit,
+    onOpenNumbers: (() -> Unit)? = null,
 ) {
     val feel = song.feel ?: return
     val key = song.key ?: return
@@ -73,6 +74,14 @@ fun ProgressionStep(
     DisposableEffect(Unit) { onDispose { sound.stop() } }
 
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        if (onOpenNumbers != null) {
+            Text(
+                "What do I, vi and bVII mean?",
+                style = MaterialTheme.typography.bodyMedium.copy(textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline),
+                color = SketchpadColours.root,
+                modifier = Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button) { sound.stop(); onOpenNumbers() },
+            )
+        }
         for (progression in StarterProgressions.forFeel(feel)) {
             val isPlaying = playing == progression && loop != null
             ProgressionCard(

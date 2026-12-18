@@ -37,7 +37,9 @@ import com.hadihariri.sketchpad.learn.ChordNamer
 import com.hadihariri.sketchpad.learn.ChordShape
 import com.hadihariri.sketchpad.learn.Distance
 import com.hadihariri.sketchpad.learn.GuidedBuild
+import com.hadihariri.sketchpad.learn.InAKey
 import com.hadihariri.sketchpad.learn.Interval
+import com.hadihariri.sketchpad.learn.Keys
 import com.hadihariri.sketchpad.learn.LiftAFinger
 import com.hadihariri.sketchpad.learn.OpenEFromRoot
 import com.hadihariri.sketchpad.learn.OpenShapes
@@ -411,21 +413,43 @@ private fun ManyPlaces(player: LessonPlayer, leftHanded: Boolean) {
 
 @Composable
 private fun HearItInASong(sound: Sound, onOpenCompose: () -> Unit) {
-    val loop = listOf(chord("C", ChordQuality.MAJOR), chord("A", ChordQuality.MINOR), chord("F", ChordQuality.MAJOR), chord("G", ChordQuality.MAJOR))
+    var outsider by remember { mutableStateOf(false) }
+    val symbols = InAKey.loop.map { if (outsider && it == InAKey.REPLACES) InAKey.OUTSIDER else it }
+    val loop = symbols.map(InAKey::chord)
     val looping by sound.looping.collectAsStateWithLifecycle()
     var bar by remember { mutableIntStateOf(-1) }
+    var picked by remember { mutableStateOf<Int?>(null) }
     LaunchedEffect(looping) {
         val l = looping
         if (l == null) bar = -1 else while (true) { bar = l.currentBar(); delay(50) }
     }
     DisposableEffect(Unit) { onDispose { sound.stop() } }
+    // The chord whose notes the strip shows: the one playing, else the one tapped.
+    val shown = (if (bar >= 0) bar else picked)?.let { loop[it] }
     Body("A loop with the labels left on. Watch the middle badge as it plays.")
     Panel {
-        loop.forEachIndexed { i, c -> RecipeRow(c, { sound.play(c) }, highlighted = bar == i) }
+        loop.forEachIndexed { i, c -> RecipeRow(c, { picked = i; sound.play(c) }, highlighted = bar == i || (bar < 0 && picked == i)) }
     }
     PlayButton(if (looping != null) "Stop" else "Play the loop", {
         if (looping != null) sound.stop() else sound.loop(loop, tempo = sound.pace.previewTempo(84))
     }, Modifier.fillMaxWidth(), highlighted = true)
     Body("Three of these chords have a 3. Am has a b3, and that's the bar where the loop turns darker.")
+    Body(InAKey.WHY_THESE)
+    val keyNotes = InAKey.key.scale.map { it.name }.toSet()
+    val chordNotes = shown?.notes?.map { it.name }?.toSet()
+    NoteStrip(
+        Keys.SHARP_NAMES,
+        lit = chordNotes?.intersect(keyNotes) ?: keyNotes,
+        outside = chordNotes?.minus(keyNotes) ?: symbols.flatMap { InAKey.outsideNotes(it) }.toSet(),
+    )
+    Small(shown?.let { "${it.symbol}: ${it.notes.joinToString(" ") { n -> n.name }}" } ?: "The seven notes of C. Tap a chord, or play the loop, to see its three.")
+    Body(InAKey.NEIGHBOURS)
+    PlayButton(if (outsider) "Put G back" else "Swap in an outsider: F# for G", {
+        outsider = !outsider
+        sound.stop()
+        picked = if (outsider) InAKey.loop.indexOf(InAKey.REPLACES) else null
+    }, Modifier.fillMaxWidth())
+    if (outsider) Body(InAKey.OUTSIDER_TEXT)
+    Small(InAKey.NEXT)
     OutlineButton("Write with chords in Compose", { sound.stop(); onOpenCompose() }, Modifier.fillMaxWidth())
 }

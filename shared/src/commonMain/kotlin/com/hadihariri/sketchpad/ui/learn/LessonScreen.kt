@@ -59,7 +59,11 @@ fun LessonScreen(
     var page by rememberSaveable(lesson.id) { mutableIntStateOf(startPage) }
     val player = rememberLessonPlayer(sound)
     val leftHanded = handedness == Handedness.LEFT
-    val titles = if (lesson == Learn.intervals) intervalsTitles else chordsTitles
+    val titles = when (lesson) {
+        Learn.intervals -> intervalsTitles
+        Learn.keys -> keysTitles
+        else -> chordsTitles
+    }
     DisposableEffect(Unit) { onDispose { sound.stop() } }
 
     Column(Modifier.fillMaxSize().background(SketchpadColours.backdrop).safeDrawingPadding().padding(horizontal = 20.dp)) {
@@ -89,8 +93,11 @@ fun LessonScreen(
             ) {
                 SectionLabel("${lesson.title} · ${page + 1} of ${lesson.pages}")
                 Text(titles[page], style = MaterialTheme.typography.headlineSmall, color = SketchpadColours.text)
-                if (lesson == Learn.intervals) IntervalsPage(page, player, leftHanded)
-                else ChordsPage(page, player, sound, leftHanded, onOpenCompose)
+                when (lesson) {
+                    Learn.intervals -> IntervalsPage(page, player, leftHanded)
+                    Learn.keys -> KeysPage(page, player, leftHanded)
+                    else -> ChordsPage(page, player, sound, leftHanded, onOpenCompose)
+                }
             }
         }
         Row(Modifier.padding(bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
