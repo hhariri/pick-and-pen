@@ -7,6 +7,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -94,18 +96,21 @@ fun HomeScreen(
         }
 
         SectionLabel("Your skills")
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        // IntrinsicSize.Min makes both cards in a row as tall as the taller one.
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             val i = Learn.intervals; val c = Learn.chords
-            SkillCard(SkillIcon.INTERVALS, i.title, i.subtitle, SketchpadColours.root, i.id in done, { onOpenLesson(i) }, Modifier.weight(1f))
-            SkillCard(SkillIcon.CHORDS, c.title, c.subtitle, SketchpadColours.flatThird, c.id in done, { onOpenLesson(c) }, Modifier.weight(1f))
+            SkillCard(SkillIcon.INTERVALS, i.title, i.subtitle, SketchpadColours.root, i.id in done, { onOpenLesson(i) }, Modifier.weight(1f).fillMaxHeight())
+            SkillCard(SkillIcon.CHORDS, c.title, c.subtitle, SketchpadColours.flatThird, c.id in done, { onOpenLesson(c) }, Modifier.weight(1f).fillMaxHeight())
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            SkillCard(SkillIcon.COMPOSE, "Compose", "Put what you know into a real song", SketchpadColours.fifth, null, onOpenCompose, Modifier.weight(1f))
-            SkillCard(SkillIcon.RHYTHM, "Rhythm", "Strum and fingerpick patterns", SketchpadColours.flatThird, null, null, Modifier.weight(1f))
+        // IntrinsicSize.Min makes both cards in a row as tall as the taller one.
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            SkillCard(SkillIcon.COMPOSE, "Compose", "Put what you know into a real song", SketchpadColours.fifth, null, onOpenCompose, Modifier.weight(1f).fillMaxHeight())
+            SkillCard(SkillIcon.RHYTHM, "Rhythm", "Strum and fingerpick patterns", SketchpadColours.flatThird, null, null, Modifier.weight(1f).fillMaxHeight())
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            SkillCard(SkillIcon.SCALES, "Scales", "Where the good notes live", SketchpadColours.third, null, null, Modifier.weight(1f))
-            SkillCard(SkillIcon.BENDS, "Bends", "Hit the right pitch every time", SketchpadColours.flatSeventh, null, null, Modifier.weight(1f))
+        // IntrinsicSize.Min makes both cards in a row as tall as the taller one.
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            SkillCard(SkillIcon.SCALES, "Scales", "Where the good notes live", SketchpadColours.third, null, null, Modifier.weight(1f).fillMaxHeight())
+            SkillCard(SkillIcon.BENDS, "Bends", "Hit the right pitch every time", SketchpadColours.flatSeventh, null, null, Modifier.weight(1f).fillMaxHeight())
         }
         Spacer(Modifier.height(8.dp))
     }
