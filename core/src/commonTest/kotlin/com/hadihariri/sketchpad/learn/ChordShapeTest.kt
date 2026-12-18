@@ -37,4 +37,24 @@ class ChordShapeTest {
         assertEquals(listOf("R", "5", "b7", "3", "5"), labels)
         assertEquals("X 0 2 0 2 0", OpenShapes["A7"].spaced)
     }
+
+    @Test
+    fun `a full barre covers every string at the lowest fret`() {
+        val a = Chord(Note.parse("A"), ChordQuality.MAJOR)
+        assertEquals(listOf(ChordShape.Barre(5, 0, 5)), ChordShape(a, listOf(5, 7, 7, 6, 5, 5)).barres)
+    }
+
+    @Test
+    fun `three strings at one higher fret are a second barre`() {
+        val a = Chord(Note.parse("A"), ChordQuality.MAJOR)
+        assertEquals(
+            listOf(ChordShape.Barre(12, 1, 5), ChordShape.Barre(14, 2, 4)),
+            ChordShape(a, listOf(null, 12, 14, 14, 14, 12)).barres,
+        )
+    }
+
+    @Test
+    fun `open shapes have no barre`() {
+        OpenShapes.all.forEach { assertEquals(emptyList(), it.barres, "${it.chord} ${it.code}") }
+    }
 }

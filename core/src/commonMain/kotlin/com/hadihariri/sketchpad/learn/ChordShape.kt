@@ -37,7 +37,39 @@ data class ChordShape(val chord: Chord, val frets: List<Int?>) {
             }
         }
 
+    /**
+     * Where one finger lies flat across several strings. Only for shapes with no open strings: up the
+     * neck, the lowest fret is held by the index finger across every string it covers, and three or
+     * more neighbouring strings at the same higher fret are usually one finger too (the 14s in
+     * x 12 14 14 14 12). The notes underneath still sound; the barre only says how you hold them.
+     */
+    val barres: List<Barre>
+        get() {
+            if (frets.any { it == 0 }) return emptyList()
+            val fretted = frets.withIndex().filter { it.value != null }
+            if (fretted.isEmpty()) return emptyList()
+            val lowest = fretted.minOf { it.value!! }
+            val result = mutableListOf<Barre>()
+            val atLowest = fretted.filter { it.value == lowest }.map { it.index }
+            val from = atLowest.first()
+            val to = atLowest.last()
+            if (atLowest.size >= 2 && (from..to).all { frets[it] != null }) result += Barre(lowest, from, to)
+            // Runs of three or more neighbouring strings at the same higher fret.
+            var start = 0
+            while (start < STRINGS) {
+                val fret = frets[start]
+                var end = start
+                while (end + 1 < STRINGS && frets[end + 1] == fret) end++
+                if (fret != null && fret > lowest && end - start >= 2) result += Barre(fret, start, end)
+                start = end + 1
+            }
+            return result
+        }
+
     fun withFret(string: Int, fret: Int?): ChordShape = copy(frets = frets.toMutableList().also { it[string] = fret })
+
+    /** One finger flat across strings [firstString] to [lastString] (low E is 0) at [fret]. */
+    data class Barre(val fret: Int, val firstString: Int, val lastString: Int)
 
     /** One sounding string: which one, which fret, its MIDI note, and its job (null means it doesn't belong). */
     data class Sounding(val string: Int, val fret: Int, val midi: Int, val interval: Interval?)

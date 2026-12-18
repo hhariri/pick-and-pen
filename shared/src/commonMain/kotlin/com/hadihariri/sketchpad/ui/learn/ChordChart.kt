@@ -5,6 +5,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -89,6 +90,18 @@ fun ChordChart(
             val layout = measurer.measure("${baseFret}fr", TextStyle(color = SketchpadColours.subtleText, fontSize = 11.sp, fontFamily = font))
             // Centred above the nut: with no open strings that space is free (× marks sit on the strings themselves).
             drawText(layout, topLeft = Offset(size.width / 2 - layout.size.width / 2, g.openY - layout.size.height / 2))
+        }
+
+        // Barres: a dashed outline around the dots one finger holds flat. The dots stay, since every note still sounds.
+        shape.barres.filter { it.fret in baseFret until baseFret + FRETS }.forEach { barre ->
+            val y = g.nutY + (barre.fret - baseFret + 0.5f) * g.fretGap
+            val left = minOf(g.x(barre.firstString), g.x(barre.lastString)) - dotR - 6f
+            val right = maxOf(g.x(barre.firstString), g.x(barre.lastString)) + dotR + 6f
+            val half = dotR + 6f
+            drawRoundRect(
+                Color.White.copy(alpha = 0.85f), Offset(left, y - half), Size(right - left, half * 2),
+                CornerRadius(half, half), style = Stroke(3f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(9f, 6f))),
+            )
         }
 
         // Muted strings.

@@ -252,6 +252,7 @@ private struct ManyPlaces: View {
             }
         }
         PlayButton("Play all three", highlighted: true) { player.strums(shapes.map { $0.shape.midi.ints }) }
+        SmallText("A dashed outline is a barre: one finger laid flat across those strings, pressing them all at once. That's how a shape with six dots needs only three or four fingers.")
         BodyText("Look at the labels, not the shapes. Each one has the R in the bass, a 5 above it, and the 3 tucked in the middle.")
         SmallText("Higher up, the same chord sounds brighter and tighter. Pick the one that suits the song, or the one closest to where your hand already is.")
     }

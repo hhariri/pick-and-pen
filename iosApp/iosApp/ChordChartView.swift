@@ -66,6 +66,18 @@ struct ChordChartView: View {
             c.draw(Text("\(baseFret)fr").font(.system(size: 11)).foregroundColor(Stage.subtleText), at: CGPoint(x: g.size.width / 2, y: g.openY))
         }
 
+        // Barres: a dashed outline around the dots one finger holds flat. The dots stay, since every note still sounds.
+        for barre in shape.barres {
+            let fret = Int(barre.fret)
+            guard fret >= baseFret, fret < baseFret + Self.fretsShown else { continue }
+            let y = g.nutY + (CGFloat(fret - baseFret) + 0.5) * g.fretGap
+            let a = g.x(Int(barre.firstString)), b = g.x(Int(barre.lastString))
+            let half = dotR + 3
+            let rect = CGRect(x: min(a, b) - half, y: y - half, width: abs(b - a) + half * 2, height: half * 2)
+            c.stroke(Path(roundedRect: rect, cornerRadius: half), with: .color(.white.opacity(0.85)),
+                     style: StrokeStyle(lineWidth: 1.5, dash: [4.5, 3]))
+        }
+
         // Muted strings.
         for (s, fret) in shape.frets.ints.enumerated() where fret < 0 {
             c.draw(Text("×").font(.system(size: 15, weight: .bold)).foregroundColor(Stage.subtleText), at: CGPoint(x: g.x(s), y: g.openY))

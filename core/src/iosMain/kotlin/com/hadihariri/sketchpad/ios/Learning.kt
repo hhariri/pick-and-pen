@@ -98,6 +98,7 @@ object Learning {
         notes = sounding.map { ChartNote(it.string, it.fret, it.midi, it.interval?.label ?: "?") },
         midi = midi,
         spaced = spaced,
+        barres = barres.map { ChartBarre(it.fret, it.firstString, it.lastString) },
     )
 }
 
@@ -112,6 +113,11 @@ data class ChartShape(
     val midi: List<Int>,
     /** The shape spaced out, e.g. "X 0 2 2 2 0". */
     val spaced: String,
+    /** Fingers laid flat across several strings. The notes under them still sound. */
+    val barres: List<ChartBarre>,
 )
+
+/** One finger flat across strings [firstString] to [lastString] (low E is 0) at [fret]. */
+data class ChartBarre(val fret: Int, val firstString: Int, val lastString: Int)
 
 data class ChartNote(val string: Int, val fret: Int, val midi: Int, val label: String)
