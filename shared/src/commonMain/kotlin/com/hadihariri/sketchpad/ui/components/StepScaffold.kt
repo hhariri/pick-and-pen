@@ -52,6 +52,7 @@ fun StepScaffold(
     onBack: () -> Unit,
     onWhy: () -> Unit,
     onSettings: () -> Unit,
+    onHome: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
@@ -63,6 +64,10 @@ fun StepScaffold(
     ) {
         // Header
         Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (onHome != null) {
+                CircleButton(onClick = onHome, size = 36.dp) { CloseIcon() }
+                Spacer(Modifier.width(12.dp))
+            }
             SectionLabel("Step $stepNumber of $totalSteps")
             Spacer(Modifier.weight(1f))
             Text(

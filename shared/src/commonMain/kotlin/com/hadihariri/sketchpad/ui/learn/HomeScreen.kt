@@ -1,0 +1,184 @@
+package com.hadihariri.sketchpad.ui.learn
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import com.hadihariri.sketchpad.learn.ChordsSkill
+import com.hadihariri.sketchpad.learn.Lesson
+import com.hadihariri.sketchpad.storage.doneCount
+import com.hadihariri.sketchpad.storage.nextLesson
+import com.hadihariri.sketchpad.ui.SketchpadColours
+import com.hadihariri.sketchpad.ui.components.CircleButton
+import com.hadihariri.sketchpad.ui.components.GearIcon
+import com.hadihariri.sketchpad.ui.components.PrimaryButton
+import com.hadihariri.sketchpad.ui.components.SectionLabel
+
+/** Which little drawing a skill card gets. */
+enum class SkillIcon { CHORDS, COMPOSE, RHYTHM, SCALES, BENDS }
+
+/**
+ * Home: what to do next, and every skill as a card. New skills become new cards, so the app can grow
+ * without new tabs. Compose is one of the cards: it's where you use what you've learned.
+ */
+@Composable
+fun HomeScreen(
+    done: Set<String>,
+    onOpenLesson: (Lesson) -> Unit,
+    onOpenChords: () -> Unit,
+    onOpenCompose: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    val chords = ChordsSkill.skill
+    val next = chords.nextLesson(done)
+    Column(
+        Modifier.fillMaxSize().background(SketchpadColours.backdrop).safeDrawingPadding().padding(horizontal = 20.dp)
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("What's next", style = MaterialTheme.typography.displaySmall, color = SketchpadColours.text, modifier = Modifier.weight(1f))
+            CircleButton(onClick = onOpenSettings, size = 44.dp) { GearIcon() }
+        }
+
+        // Up next.
+        val card = RoundedCornerShape(24.dp)
+        Column(
+            Modifier.fillMaxWidth().clip(card)
+                .background(Brush.linearGradient(listOf(Color(0xFF6A5AE0), Color(0xFFC2304F))))
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (next != null) {
+                val number = chords.lessons.indexOf(next) + 1
+                SectionLabel("Up next · Chords · $number of ${chords.lessons.size}")
+                Text(next.title, style = MaterialTheme.typography.headlineSmall, color = SketchpadColours.text)
+                Text(next.subtitle, style = MaterialTheme.typography.bodyMedium, color = SketchpadColours.text.copy(alpha = 0.9f))
+                Spacer(Modifier.height(4.dp))
+                PrimaryButton(if (number == 1 && done.isEmpty()) "Start" else "Continue", { onOpenLesson(next) }, modifier = Modifier.width(160.dp))
+            } else {
+                SectionLabel("Up next")
+                Text("Use what you know", style = MaterialTheme.typography.headlineSmall, color = SketchpadColours.text)
+                Text("You've done every Chords lesson so far. Put them to work in a song.", style = MaterialTheme.typography.bodyMedium, color = SketchpadColours.text.copy(alpha = 0.9f))
+                Spacer(Modifier.height(4.dp))
+                PrimaryButton("Open Compose", onOpenCompose, modifier = Modifier.width(180.dp))
+            }
+        }
+
+        SectionLabel("Your skills")
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            SkillCard(SkillIcon.CHORDS, "Chords", chords.blurb, SketchpadColours.root, chords.doneCount(done), chords.lessons.size, onOpenChords, Modifier.weight(1f))
+            SkillCard(SkillIcon.COMPOSE, "Compose", "Put what you know into a real song", SketchpadColours.fifth, null, 0, onOpenCompose, Modifier.weight(1f))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            SkillCard(SkillIcon.RHYTHM, "Rhythm", "Strum and fingerpick patterns", SketchpadColours.flatThird, null, 0, null, Modifier.weight(1f))
+            SkillCard(SkillIcon.SCALES, "Scales", "Where the good notes live", SketchpadColours.third, null, 0, null, Modifier.weight(1f))
+        }
+        SkillCard(SkillIcon.BENDS, "Bends", "Hit the right pitch every time", SketchpadColours.flatSeventh, null, 0, null, Modifier.fillMaxWidth())
+        Spacer(Modifier.height(8.dp))
+    }
+}
+
+/** One skill. [onClick] null means it isn't built yet: the card shows "Soon" and is faded. */
+@Composable
+private fun SkillCard(
+    icon: SkillIcon,
+    title: String,
+    blurb: String,
+    colour: Color,
+    done: Int?,
+    total: Int,
+    onClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(20.dp)
+    Column(
+        modifier.clip(shape).background(SketchpadColours.glass).border(1.dp, SketchpadColours.glassBorder, shape)
+            .clickable(enabled = onClick != null, role = Role.Button) { onClick?.invoke() }
+            .alpha(if (onClick == null) 0.55f else 1f)
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).background(colour), contentAlignment = Alignment.Center) {
+                SkillGlyph(icon)
+            }
+            Spacer(Modifier.width(10.dp))
+            Text(title, style = MaterialTheme.typography.titleMedium, color = SketchpadColours.text, modifier = Modifier.weight(1f))
+            if (onClick == null) Text("Soon", style = MaterialTheme.typography.labelMedium, color = SketchpadColours.subtleText)
+        }
+        Text(blurb, style = MaterialTheme.typography.bodySmall, color = SketchpadColours.subtleText)
+        if (done != null) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                repeat(total) { i ->
+                    Box(Modifier.size(8.dp).clip(CircleShape).background(if (i < done) colour else SketchpadColours.faint))
+                }
+            }
+        }
+    }
+}
+
+/** Tiny line drawings, so they look the same on every platform without an icon font. */
+@Composable
+private fun SkillGlyph(icon: SkillIcon) {
+    Canvas(Modifier.size(18.dp)) {
+        val w = size.width
+        val c = Color.White
+        val s = Stroke(w * 0.1f, cap = StrokeCap.Round)
+        when (icon) {
+            SkillIcon.CHORDS -> {
+                for (i in 0..3) drawLine(c, Offset(w * (0.2f + i * 0.2f), w * 0.1f), Offset(w * (0.2f + i * 0.2f), w * 0.9f), s.width)
+                for (j in 0..2) drawLine(c, Offset(w * 0.15f, w * (0.3f + j * 0.25f)), Offset(w * 0.85f, w * (0.3f + j * 0.25f)), s.width * 0.7f)
+            }
+            SkillIcon.COMPOSE -> {
+                drawCircle(c, w * 0.16f, Offset(w * 0.3f, w * 0.78f))
+                drawLine(c, Offset(w * 0.45f, w * 0.78f), Offset(w * 0.45f, w * 0.12f), s.width, StrokeCap.Round)
+                drawLine(c, Offset(w * 0.45f, w * 0.12f), Offset(w * 0.82f, w * 0.3f), s.width, StrokeCap.Round)
+            }
+            SkillIcon.RHYTHM -> drawPath(
+                Path().apply { moveTo(0f, w * 0.5f); lineTo(w * 0.25f, w * 0.5f); lineTo(w * 0.4f, w * 0.15f); lineTo(w * 0.6f, w * 0.85f); lineTo(w * 0.75f, w * 0.5f); lineTo(w, w * 0.5f) },
+                c, style = s,
+            )
+            SkillIcon.SCALES -> {
+                for (j in 0..2) drawLine(c, Offset(0f, w * (0.2f + j * 0.3f)), Offset(w, w * (0.2f + j * 0.3f)), s.width * 0.7f)
+                drawCircle(c, w * 0.11f, Offset(w * 0.3f, w * 0.2f)); drawCircle(c, w * 0.11f, Offset(w * 0.65f, w * 0.5f)); drawCircle(c, w * 0.11f, Offset(w * 0.4f, w * 0.8f))
+            }
+            SkillIcon.BENDS -> {
+                drawPath(Path().apply { moveTo(w * 0.25f, w * 0.95f); lineTo(w * 0.25f, w * 0.55f); quadraticTo(w * 0.25f, w * 0.15f, w * 0.85f, w * 0.15f) }, c, style = s)
+                drawLine(c, Offset(w * 0.85f, w * 0.15f), Offset(w * 0.65f, w * 0.02f), s.width, StrokeCap.Round)
+                drawLine(c, Offset(w * 0.85f, w * 0.15f), Offset(w * 0.68f, w * 0.32f), s.width, StrokeCap.Round)
+            }
+        }
+    }
+}

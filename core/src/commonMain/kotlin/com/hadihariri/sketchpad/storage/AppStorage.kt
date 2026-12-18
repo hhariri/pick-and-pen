@@ -13,6 +13,7 @@ import okio.Path.Companion.toPath
 class AppStorage(dataStore: DataStore<Preferences>) {
     val settings = SettingsRepository(dataStore)
     val songs = SongRepository(dataStore)
+    val learning = LearningRepository(dataStore)
 
     companion object {
         /** Each platform says where the file goes (Android: the app's private folder). */

@@ -10,6 +10,13 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
+import com.hadihariri.sketchpad.learn.ChordsSkill
+import com.hadihariri.sketchpad.learn.Lesson
+import com.hadihariri.sketchpad.learn.LessonViewModel
+import com.hadihariri.sketchpad.ui.learn.HomeScreen
+import com.hadihariri.sketchpad.ui.learn.LessonScreen
+import com.hadihariri.sketchpad.ui.learn.SkillScreen
 import com.hadihariri.sketchpad.audio.ChordSound
 import com.hadihariri.sketchpad.audio.ComposeSampleFiles
 import com.hadihariri.sketchpad.settings.Settings
@@ -25,6 +32,9 @@ import kotlinx.serialization.Serializable
 
 // The app's screens. Each route is a type, so navigating is checked by the compiler:
 // you can't navigate to a screen that doesn't exist or forget an argument.
+@Serializable object HomeRoute
+@Serializable object ChordsRoute
+@Serializable data class LessonRoute(val lessonId: String)
 @Serializable object FlowRoute
 @Serializable object SettingsRoute
 @Serializable object WhyRoute
@@ -51,7 +61,42 @@ fun App(storage: AppStorage) {
         // Load whichever guitar is picked in Settings, now and whenever it changes.
         LaunchedEffect(settings.guitarSound) { sound.useGuitar(settings.guitarSound) }
 
-        NavHost(navController, startDestination = FlowRoute) {
+        // Which lessons you've finished, so Home knows what's next.
+        val done by storage.learning.done.collectAsStateWithLifecycle(emptySet())
+        val openLesson = { lesson: Lesson -> navController.navigate(LessonRoute(lesson.id)) }
+        val openCompose = { navController.navigate(FlowRoute) { popUpTo(HomeRoute) } }
+
+        NavHost(navController, startDestination = HomeRoute) {
+            composable<HomeRoute> {
+                HomeScreen(
+                    done = done,
+                    onOpenLesson = openLesson,
+                    onOpenChords = { navController.navigate(ChordsRoute) },
+                    onOpenCompose = openCompose,
+                    onOpenSettings = { navController.navigate(SettingsRoute) },
+                )
+            }
+            composable<ChordsRoute> {
+                SkillScreen(
+                    skill = ChordsSkill.skill,
+                    done = done,
+                    handedness = settings.handedness,
+                    onOpenLesson = openLesson,
+                    onBack = { navController.popBackStack() },
+                )
+            }
+            composable<LessonRoute> { entry ->
+                val id = entry.toRoute<LessonRoute>().lessonId
+                val lesson = ChordsSkill.skill.lessons.first { it.id == id }
+                LessonScreen(
+                    // Keyed by lesson, so each lesson gets its own fresh view model.
+                    viewModel = viewModel(key = id) { LessonViewModel(lesson, storage.learning) },
+                    sound = sound,
+                    handedness = settings.handedness,
+                    onClose = { navController.popBackStack() },
+                    onOpenCompose = openCompose,
+                )
+            }
             composable<FlowRoute> {
                 FlowScreen(
                     viewModel = flowViewModel,
@@ -59,6 +104,7 @@ fun App(storage: AppStorage) {
                     handedness = settings.handedness,
                     onOpenSettings = { navController.navigate(SettingsRoute) },
                     onOpenCircle = { navController.navigate(WhyRoute) },
+                    onHome = { navController.popBackStack(HomeRoute, inclusive = false) },
                 )
             }
             composable<SettingsRoute> {

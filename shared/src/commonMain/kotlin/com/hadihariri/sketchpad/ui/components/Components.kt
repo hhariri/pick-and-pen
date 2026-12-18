@@ -130,3 +130,29 @@ fun BackIcon(colour: Color = SketchpadColours.text, modifier: Modifier = Modifie
         drawLine(colour, Offset(w * 0.3f, w * 0.5f), Offset(w * 0.65f, w * 0.85f), stroke, StrokeCap.Round)
     }
 }
+
+/** An × for Close buttons. */
+@Composable
+fun CloseIcon(colour: Color = SketchpadColours.text, modifier: Modifier = Modifier.size(14.dp)) {
+    Canvas(modifier) {
+        val w = size.width
+        val stroke = w * 0.14f
+        drawLine(colour, Offset(w * 0.15f, w * 0.15f), Offset(w * 0.85f, w * 0.85f), stroke, StrokeCap.Round)
+        drawLine(colour, Offset(w * 0.85f, w * 0.15f), Offset(w * 0.15f, w * 0.85f), stroke, StrokeCap.Round)
+    }
+}
+
+/** A secondary, outlined version of [PrimaryButton]. */
+@Composable
+fun OutlineButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    Box(
+        modifier
+            .height(52.dp)
+            .clip(CircleShape)
+            .border(1.dp, SketchpadColours.glassBorder, CircleShape)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text, style = MaterialTheme.typography.labelLarge, color = if (enabled) SketchpadColours.text else SketchpadColours.disabledText)
+    }
+}

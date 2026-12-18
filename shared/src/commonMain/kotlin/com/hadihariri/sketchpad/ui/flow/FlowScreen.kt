@@ -27,6 +27,7 @@ fun FlowScreen(
     onOpenSettings: () -> Unit,
     onOpenCircle: () -> Unit,
     handedness: Handedness = Handedness.RIGHT,
+    onHome: (() -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
@@ -42,6 +43,7 @@ fun FlowScreen(
         onBack = viewModel::back,
         onWhy = onOpenCircle,
         onSettings = onOpenSettings,
+        onHome = onHome,
     ) {
         when (state.step) {
             Step.FEEL -> FeelStep(

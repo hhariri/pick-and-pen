@@ -31,6 +31,8 @@ interface Sound {
     fun play(chord: Chord)
     /** Plucks one note on top of whatever is playing, without stopping a loop. */
     fun playNote(midi: Int)
+    /** Strums exactly these MIDI notes, low to high, e.g. a chord shape from a lesson. */
+    fun strum(midiNotes: List<Int>)
     fun loop(chords: List<Chord>, tempo: Int, pattern: RhythmPattern = RhythmPatterns.RING)
     fun stop()
 }
@@ -40,6 +42,7 @@ object SilentSound : Sound {
     override val looping: StateFlow<LoopInfo?> = MutableStateFlow(null)
     override fun play(chord: Chord) {}
     override fun playNote(midi: Int) {}
+    override fun strum(midiNotes: List<Int>) {}
     override fun loop(chords: List<Chord>, tempo: Int, pattern: RhythmPattern) {}
     override fun stop() {}
 }
@@ -76,10 +79,12 @@ class ChordSound(private val files: SampleFiles) : Sound {
         }
     }
 
-    override fun play(chord: Chord) = replacePending {
+    override fun play(chord: Chord) = strum(chord.voicing)
+
+    override fun strum(midiNotes: List<Int>) = replacePending {
         _looping.value = null
         val current = instrument
-        player.play(current.strum(chord.voicing), current.sampleRate)
+        player.play(current.strum(midiNotes), current.sampleRate)
     }
 
     override fun playNote(midi: Int) {

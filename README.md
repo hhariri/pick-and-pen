@@ -1,6 +1,12 @@
 # Song Sketchpad
 
-A guided songwriting app for guitarists who know a few chords. It walks you from "I want to write something sad" to a finished song idea you can take into GarageBand:
+A guitar learning app for people who know a few chords. It teaches you how music works, so you can work things out yourself, and you learn by writing songs.
+
+The app opens on **Home**: your next lesson, and one card per skill.
+
+**Chords** is a short path of lessons that teach how chords are built instead of asking you to memorise charts. Every dot on a chart is labelled with its job in the chord (R, 3, b3, 5, b7), and charts are mirrored for left-handed players. Each lesson follows the same arc: listen first, guess what changed, learn the one rule, build the chord yourself with labels that fade, then use it in a loop. The first three lessons are written: *What makes a chord*, *Major or minor* and *Add the b7*.
+
+**Compose** is where you put it to use. It walks you from "I want to write something sad" to a finished song idea you can take into GarageBand:
 
 1. **Pick a feel.** Sad, bluesy, uplifting or epic. It sets a starting key and tempo, and you can change both.
 2. **Pick a progression.** Starter progressions for your feel, each with a line on why it works. Tap to hear it loop.
@@ -13,7 +19,7 @@ At any point, **Why?** opens the circle of fifths focused on your song: your cho
 
 **Settings:** left- or right-handed fretboard, and three recorded acoustic guitars to choose from (Warm, Bright, Full).
 
-It runs on **Android, iPhone, desktop and the web**. The music logic (theory, suggestions, sound, MIDI) is one Kotlin codebase that every version shares. Android, desktop and the web share a Compose Multiplatform UI on top of it, and the iPhone app has its own native SwiftUI screens.
+It runs on **Android, iPhone, desktop and the web**. The music logic (theory, suggestions, sound, MIDI) is one Kotlin codebase that every version shares. Android, desktop and the web share a Compose Multiplatform UI on top of it, and the iPhone app has its own native SwiftUI screens. Home and the Chords lessons are on Android, desktop and the web so far; the iPhone app still opens straight into Compose.
 
 <img src="docs/screens/01-feel.jpg" width="200" alt="Pick a feel"> <img src="docs/screens/05-rhythm-strum.jpg" width="200" alt="Pick a rhythm"> <img src="docs/screens/08-play-left-handed.jpg" width="200" alt="Play over it, left-handed"> <img src="docs/screens/10-why-minor.jpg" width="200" alt="Why does this work?">
 

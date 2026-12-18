@@ -46,7 +46,35 @@ object SketchpadColours {
     val minorRing = Color(0x14FFFFFF)
     val centre = Color(0xFF1A1440)
     val background = backdropBottom
+
+    // Chord charts: every note's job gets its own colour, the same on every screen.
+    val root = Color(0xFFF7B24A)
+    val onRoot = Color(0xFF241245)
+    val third = Color(0xFF2FA38A)
+    val flatThird = Color(0xFF6A5AE0)
+    val fifth = Color(0xFF2F6AB0)
+    val flatSeventh = Color(0xFFC2304F)
+    /** A note that isn't in the chord. */
+    val wrongNote = Color(0xFF8A8499)
+    /** A dot whose label is hidden, so its colour doesn't give the answer away. */
+    val hiddenNote = Color(0xE6FFFFFF)
+    val success = Color(0xFF2FA38A)
 }
+
+/** The colour for a note's job in a chord. UI-only, so it lives here rather than in Interval. */
+val com.hadihariri.sketchpad.learn.Interval?.colour: Color
+    get() = when (this) {
+        com.hadihariri.sketchpad.learn.Interval.ROOT -> SketchpadColours.root
+        com.hadihariri.sketchpad.learn.Interval.THIRD -> SketchpadColours.third
+        com.hadihariri.sketchpad.learn.Interval.FLAT3 -> SketchpadColours.flatThird
+        com.hadihariri.sketchpad.learn.Interval.FIFTH -> SketchpadColours.fifth
+        com.hadihariri.sketchpad.learn.Interval.FLAT7 -> SketchpadColours.flatSeventh
+        null -> SketchpadColours.wrongNote
+    }
+
+/** Text colour that reads on top of [colour]. */
+val com.hadihariri.sketchpad.learn.Interval?.onColour: Color
+    get() = if (this == com.hadihariri.sketchpad.learn.Interval.ROOT) SketchpadColours.onRoot else Color.White
 
 /** Each feel's two gradient colours (bright, then deep). UI-only, so it lives here rather than in Feel. */
 val Feel.gradient: List<Color>
