@@ -32,6 +32,31 @@ enum Stage {
     static let minorRing = Color(hex: 0x14FFFFFF)
     static let centre = Color(hex: 0xFF1A1440)
 
+    // The lessons: one colour per job a note does in a chord, the same everywhere it appears.
+    static let root = Color(hex: 0xFFF7B24A)
+    static let onRoot = Color(hex: 0xFF241245)
+    static let third = Color(hex: 0xFF2FA38A)
+    static let flatThird = Color(hex: 0xFF6A5AE0)
+    static let fifth = Color(hex: 0xFF2F6AB0)
+    static let flatSeventh = Color(hex: 0xFFC2304F)
+    /// A note that isn't in the chord.
+    static let wrongNote = Color(hex: 0xFF8A8499)
+    /// A plain note with no job yet, e.g. the note names on the first Intervals page.
+    static let hiddenNote = Color(hex: 0xE6FFFFFF)
+    static let success = Color(hex: 0xFF2FA38A)
+
+    /// The colour for a distance label ("R", "3", "b3", "5", "b7" or "8"), and the text colour on top of it.
+    static func colours(forLabel label: String) -> (Color, Color) {
+        switch label {
+        case "R", "8": return (root, onRoot)
+        case "3": return (third, .white)
+        case "b3": return (flatThird, .white)
+        case "5": return (fifth, .white)
+        case "b7": return (flatSeventh, .white)
+        default: return (wrongNote, .white)
+        }
+    }
+
     /// Each feel's two gradient colours (bright, then deep).
     static func colours(for feel: Feel) -> [Color] {
         if feel == Feel.sad { return [Color(hex: 0xFF3F7CC4), Color(hex: 0xFF1B2A55)] }

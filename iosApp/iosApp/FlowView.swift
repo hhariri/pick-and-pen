@@ -13,6 +13,8 @@ import SketchpadCore
 struct FlowView: View {
     @EnvironmentObject private var model: AppModel
     let open: (Route) -> Void
+    /// Back to Home. Nil hides the close button (e.g. in previews).
+    var onHome: (() -> Void)? = nil
 
     var body: some View {
         let state = model.state
@@ -56,6 +58,11 @@ struct FlowView: View {
     private func header(_ state: FlowState) -> some View {
         VStack(spacing: 12) {
             HStack {
+                if let onHome {
+                    CircleButton(symbol: "xmark", size: 36, action: onHome)
+                        .accessibilityLabel("Back to Home")
+                        .padding(.trailing, 6)
+                }
                 SectionLabel("Step \(state.stepNumber) of \(state.totalSteps)")
                 Spacer()
                 Button("Why?") { open(.why) }

@@ -61,6 +61,14 @@ class SketchpadApp {
     /** What's looping (null when nothing is), so screens can light up the bar that's playing. */
     fun watchLoop(onChange: (LoopInfo?) -> Unit): Watching = watch(sound.looping, onChange)
 
+    /** The ids of the lessons you've finished, now and after every change. Home uses it to pick what's next. */
+    fun watchDone(onChange: (Set<String>) -> Unit): Watching = watch(storage.learning.done, onChange)
+
+    /** Remembers that you finished a lesson. */
+    fun markDone(lessonId: String) {
+        scope.launch { storage.learning.markDone(lessonId) }
+    }
+
     private fun <T> watch(source: Flow<T>, onChange: (T) -> Unit) =
         Watching(scope.launch { source.collect { onChange(it) } })
 }

@@ -1,0 +1,286 @@
+import SwiftUI
+import SketchpadCore
+
+// The Chords lesson, matching ChordsLesson.kt in the Compose app. It builds on Intervals: a chord is a
+// root plus a few intervals stacked on it, and every dot on a chart is labelled with its job.
+// Nothing to pass or fail.
+
+let chordsTitles = [
+    "Take apart a chord you know",
+    "The name is the recipe",
+    "Change one note, change the chord",
+    "Build it from the root",
+    "Same chord, many places",
+    "Hear it in a song",
+]
+
+struct ChordsPage: View {
+    let page: Int
+    let player: LessonPlayer
+    let leftHanded: Bool
+    let onOpenCompose: () -> Void
+
+    var body: some View {
+        switch page {
+        case 0: TakeApart(player: player, leftHanded: leftHanded)
+        case 1: NameIsTheRecipe(player: player)
+        case 2: ChangeOneNote(player: player, leftHanded: leftHanded)
+        case 3: BuildFromRoot(player: player, leftHanded: leftHanded)
+        case 4: ManyPlaces(player: player, leftHanded: leftHanded)
+        default: HearItInASong(onOpenCompose: onOpenCompose)
+        }
+    }
+}
+
+private func chord(_ root: String, _ quality: ChordQuality) -> Chord {
+    learning.chord(root: root, quality: quality)
+}
+
+/// The chord's recipe as badges, root first.
+private struct RecipeBadges: View {
+    let chord: Chord
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(learning.recipe(chord: chord), id: \.self) { LabelBadge(label: $0, size: 26) }
+        }
+    }
+}
+
+private struct TakeApart: View {
+    let player: LessonPlayer
+    let leftHanded: Bool
+    private let e = learning.openShape(symbol: "E")
+
+    var body: some View {
+        BodyText("This is open E. Instead of finger numbers, every dot shows the job its note does in the chord.")
+        LessonPanel {
+            HStack(spacing: 14) {
+                ChordChartView(shape: e, leftHanded: leftHanded) { string in
+                    if let note = e.notes.first(where: { Int($0.string) == string }) { player.note(Int(note.midi)) }
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(Array(e.notes.enumerated()), id: \.offset) { _, note in
+                        HStack(spacing: 8) {
+                            Text(stringName(Int(note.string))).font(AppFont.bodySmall).foregroundStyle(Stage.subtleText)
+                                .frame(width: 14, alignment: .leading)
+                            LabelBadge(label: note.label, size: 24)
+                            // Spelled the way the chord spells it: G# in E, not Ab.
+                            Text(learning.noteFor(chord: e.chord, label: note.label) ?? noteName(Int(note.midi)))
+                                .font(AppFont.titleMedium).foregroundStyle(Stage.text)
+                        }
+                    }
+                }
+            }
+        }
+        BodyText(Text("Six strings, but only ") + bold("three notes") + Text(": E, G# and B. The rest are the same notes again, higher or lower."))
+        HStack(spacing: 8) {
+            PlayButton("Each string") { player.sequence(e.midi.ints, gap: 0.32) }
+            PlayButton("Only the three", highlighted: true) { player.together([40, 47, 56]) }
+        }
+        SmallText("Tap any string on the chart to hear it alone. \"Only the three\" plays just E, B and G# once each, and it's still E.")
+    }
+}
+
+private struct NameIsTheRecipe: View {
+    let player: LessonPlayer
+
+    private static let rows: [(symbol: String, quality: ChordQuality)] = [
+        ("E", .major), ("Em", .minor), ("E7", .dominant7), ("Em7", .minor7),
+    ]
+
+    var body: some View {
+        BodyText("A chord's name tells you what's in it. The letter is the root. Whatever follows says which intervals to stack on it.")
+        LessonPanel {
+            ForEach(Self.rows.indices, id: \.self) { i in
+                RecipeRow(chord: chord("E", Self.rows[i].quality)) { player.together(learning.openShape(symbol: Self.rows[i].symbol).midi.ints) }
+            }
+            SmallText("Tap a row to hear it.")
+        }
+        LessonPanel {
+            KeyLine("3", "No mark: a 3, 4 frets above the root. That makes it major.")
+            KeyLine("b3", "\"m\": the 3 drops a fret and becomes a b3. Minor.")
+            KeyLine("b7", "\"7\": add a b7, 10 frets above the root.")
+        }
+        SmallText("You already know every one of these distances from Intervals. Later, Advanced Chords adds rows like maj7 and sus4, each with the one new interval it needs.")
+    }
+}
+
+private struct ChangeOneNote: View {
+    let player: LessonPlayer
+    let leftHanded: Bool
+    @State private var picked = 0
+
+    /// Each shape, and the string whose finger moved to get there from E.
+    private let shapes: [(shape: ChartShape, moved: Set<Int>)] = [
+        (learning.openShape(symbol: "E"), []),
+        (learning.openShape(symbol: "Em"), [3]),
+        (learning.openShape(symbol: "E7"), [2]),
+    ]
+
+    var body: some View {
+        let shape = shapes[picked].shape
+        BodyText("Start from E. Move a single finger, watch the label on that dot change, and hear what it does.")
+        Chips(options: Array(shapes.indices), selected: picked, label: { shapes[$0].shape.symbol }) {
+            picked = $0
+            player.together(shapes[$0].shape.midi.ints)
+        }
+        LessonPanel {
+            HStack(spacing: 14) {
+                ChordChartView(shape: shape, leftHanded: leftHanded, ringed: shapes[picked].moved)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(shape.symbol).font(AppFont.headline).foregroundStyle(Stage.text)
+                    RecipeBadges(chord: shape.chord)
+                    SmallText(learning.notes(chord: shape.chord).joined(separator: " "))
+                }
+            }
+        }
+        LessonPanel {
+            switch picked {
+            case 0: KeyLine("3", "The G string, 1st fret, is G#: the 3. Try Em or E7 to see what one finger does.")
+            case 1: KeyLine("b3", "Em: lift the finger on the G string. G# drops to G, so the 3 becomes a b3.")
+            default: KeyLine("b7", "E7: lift the finger on the D string. That E drops 2 frets to D, the b7.")
+            }
+        }
+        PlayButton("Play E, Em, E7", highlighted: true) { player.strums(shapes.map { $0.shape.midi.ints }) }
+        SmallText("Same shape, one finger, three moods. The dashed ring shows the note that moved.")
+    }
+}
+
+private let roots = ["A", "C", "D", "E", "G"]
+private let recipes: [(quality: ChordQuality, name: String)] = [(.major, "Major"), (.minor, "Minor"), (.dominant7, "7"), (.minor7, "m7")]
+
+private struct BuildFromRoot: View {
+    let player: LessonPlayer
+    let leftHanded: Bool
+    @State private var root = "A"
+    @State private var recipe = 1 // Minor
+    /// What you're holding: at most one fret per string, like a real hand.
+    @State private var held: [Int: Int] = [:]
+
+    private var target: Chord { chord(root, recipes[recipe].quality) }
+
+    private var heldMidi: [Int] { held.map { midiAt($0.key, $0.value) } }
+
+    /// Every spot in the first 7 frets that's in the chord, labelled with its job. Notes you're not holding fade.
+    private var dots: [NeckDot] {
+        var dots: [NeckDot] = []
+        for s in 0...5 {
+            for f in 0...7 {
+                guard let label = learning.jobOf(chord: target, midi: Int32(midiAt(s, f))) else { continue }
+                let (bg, fg) = Stage.colours(forLabel: label)
+                let dim = !held.isEmpty && held[s] != f
+                dots.append(NeckDot(string: s, fret: f, label: label, colour: dim ? bg.opacity(0.3) : bg, textColour: dim ? fg.opacity(0.5) : fg))
+            }
+        }
+        return dots
+    }
+
+    var body: some View {
+        BodyText("Pick a root and a recipe. Every note you need lights up. Tap notes to hold them, one per string, and find a shape that suits your hand.")
+        Chips(options: roots, selected: root, label: { $0 }) {
+            root = $0
+            held = [:]
+        }
+        Chips(options: Array(recipes.indices), selected: recipe, label: { recipes[$0].name }) {
+            recipe = $0
+            held = [:]
+        }
+        LessonPanel {
+            NeckView(strings: Array(0...5), frets: 7, dots: dots, leftHanded: leftHanded) { s, f in
+                player.note(midiAt(s, f))
+                if held[s] == f { held[s] = nil } else { held[s] = f }
+            }
+            SmallText("\(target.symbol): \(learning.recipe(chord: target).joined(separator: " ")), the notes \(learning.notes(chord: target).joined(separator: ", ")).")
+        }
+        LessonPanel {
+            if let named = learning.nameHeld(midi: heldMidi.kotlin) {
+                HStack(alignment: .top) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        SmallText("You're holding")
+                        Text("\(named.notes.joined(separator: " ")) · \(named.recipe.joined(separator: " "))")
+                            .font(AppFont.titleMedium).foregroundStyle(Stage.text)
+                    }
+                    Spacer()
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text("That's").font(AppFont.bodySmall).foregroundStyle(Stage.subtleText)
+                        Text(named.name ?? "not one of these yet").font(AppFont.title).foregroundStyle(Stage.root)
+                            .multilineTextAlignment(.trailing)
+                    }
+                }
+                if named.name == nil {
+                    SmallText("The lowest note is heard as the root. Try putting \(root) lowest.")
+                }
+            } else {
+                BodyText("Tap the dots you'd like to hold. They'll stay lit.")
+            }
+            HStack(spacing: 8) {
+                PlayButton("Hear it", highlighted: held.count >= 3) { player.together(heldMidi) }
+                OutlineButton("Clear") { held = [:] }
+            }
+        }
+    }
+}
+
+private struct ManyPlaces: View {
+    let player: LessonPlayer
+    let leftHanded: Bool
+    @State private var picked = 0
+
+    private static let a = chord("A", .major)
+    private let shapes: [(shape: ChartShape, base: Int, name: String)] = [
+        (learning.openShape(symbol: "A"), 1, "Open"),
+        (learning.shape(chord: ManyPlaces.a, frets: [5, 7, 7, 6, 5, 5].kotlin), 5, "5th fret"),
+        (learning.shape(chord: ManyPlaces.a, frets: [-1, 12, 14, 14, 14, 12].kotlin), 12, "12th fret"),
+    ]
+
+    var body: some View {
+        let current = shapes[picked]
+        BodyText("A major isn't one shape. It's A, C# and E wherever you can reach them. Step along the neck and hear that they're all A.")
+        Chips(options: Array(shapes.indices), selected: picked, label: { shapes[$0].name }) {
+            picked = $0
+            player.together(shapes[$0].shape.midi.ints)
+        }
+        LessonPanel {
+            HStack(spacing: 14) {
+                ChordChartView(shape: current.shape, leftHanded: leftHanded, baseFret: current.base)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("A").font(AppFont.headline).foregroundStyle(Stage.text)
+                    SmallText(current.shape.spaced)
+                    SmallText(current.base == 1 ? "Open position" : "Starts at fret \(current.base)")
+                }
+            }
+        }
+        PlayButton("Play all three", highlighted: true) { player.strums(shapes.map { $0.shape.midi.ints }) }
+        BodyText("Look at the labels, not the shapes. Each one has the R in the bass, a 5 above it, and the 3 tucked in the middle.")
+        SmallText("Higher up, the same chord sounds brighter and tighter. Pick the one that suits the song, or the one closest to where your hand already is.")
+    }
+}
+
+private struct HearItInASong: View {
+    @EnvironmentObject private var model: AppModel
+    let onOpenCompose: () -> Void
+    private let loop = [chord("C", .major), chord("A", .minor), chord("F", .major), chord("G", .major)]
+
+    var body: some View {
+        let looping = model.loop != nil
+        BodyText("A loop with the labels left on. Watch the middle badge as it plays.")
+        LessonPanel {
+            ForEach(Array(loop.enumerated()), id: \.offset) { i, c in
+                RecipeRow(chord: c, highlighted: model.playingBar == i) { model.sound.play(chord: c) }
+            }
+        }
+        PlayButton(looping ? "Stop" : "Play the loop", highlighted: true) {
+            if looping {
+                model.sound.stop()
+            } else {
+                model.sound.loop(chords: loop, tempo: 84, pattern: learning.ringPattern())
+            }
+        }
+        BodyText("Three of these chords have a 3. Am has a b3, and that's the bar where the loop turns darker.")
+        OutlineButton("Write with chords in Compose") {
+            model.sound.stop()
+            onOpenCompose()
+        }
+    }
+}

@@ -1,0 +1,111 @@
+import SwiftUI
+import SketchpadCore
+
+/// A lesson: a few pages you move through at your own pace. Close and progress on top, the page in the
+/// middle, Back and Next at the bottom. Next is always available: nothing has to be "passed".
+/// The same layout as LessonScreen.kt in the Compose app.
+struct LessonView: View {
+    @EnvironmentObject private var model: AppModel
+    let lesson: LearnLesson
+    let onClose: () -> Void
+    let onFinished: () -> Void
+    let onOpenCompose: () -> Void
+
+    @State private var page: Int
+    /// Made once per lesson, so a sound still playing can be cut off when you move on.
+    @State private var player: LessonPlayer
+
+    init(lesson: LearnLesson, sound: ChordSound, startPage: Int = 0,
+         onClose: @escaping () -> Void, onFinished: @escaping () -> Void, onOpenCompose: @escaping () -> Void) {
+        self.lesson = lesson
+        self.onClose = onClose
+        self.onFinished = onFinished
+        self.onOpenCompose = onOpenCompose
+        _page = State(initialValue: startPage)
+        _player = State(initialValue: LessonPlayer(sound: sound))
+    }
+
+    private var isIntervals: Bool { lesson.id == "intervals" }
+    private var pages: Int { Int(lesson.pages) }
+
+    var body: some View {
+        let leftHanded = model.settings.handedness == Handedness.left
+        VStack(spacing: 0) {
+            header()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    SectionLabel("\(lesson.title) · \(page + 1) of \(pages)")
+                    Text((isIntervals ? intervalsTitles : chordsTitles)[page])
+                        .font(AppFont.headline).foregroundStyle(Stage.text)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if isIntervals {
+                        IntervalsPage(page: page, player: player, leftHanded: leftHanded)
+                    } else {
+                        ChordsPage(page: page, player: player, leftHanded: leftHanded, onOpenCompose: onOpenCompose)
+                    }
+                }
+                .padding(.top, 18)
+                .padding(.bottom, 16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            // A fresh scroll position and fresh page state for every page.
+            .id(page)
+            footer()
+        }
+        .padding(.horizontal, 20)
+        .stageBackground()
+        .toolbar(.hidden, for: .navigationBar)
+        .onDisappear { player.stop() }
+    }
+
+    private func header() -> some View {
+        HStack(spacing: 0) {
+            CircleButton(symbol: "xmark", size: 36, action: onClose)
+                .accessibilityLabel("Close")
+            HStack(spacing: 5) {
+                ForEach(0..<pages, id: \.self) { i in
+                    Capsule().fill(i <= page ? Stage.root : Stage.faint).frame(height: 4)
+                }
+            }
+            .padding(.horizontal, 14)
+            Text(model.settings.handedness.label).font(AppFont.labelMedium).foregroundStyle(Stage.subtleText)
+        }
+        .padding(.top, 14)
+    }
+
+    private func footer() -> some View {
+        let last = page == pages - 1
+        return HStack(spacing: 8) {
+            if page > 0 {
+                Button("Back") { page -= 1 }
+                    .font(AppFont.label)
+                    .foregroundStyle(Stage.subtleText)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 14)
+            }
+            PrimaryButton(title: last ? "Done" : "Next  →") {
+                Haptics.pick()
+                player.stop()
+                if last { onFinished() } else { page += 1 }
+            }
+        }
+        .padding(.bottom, 8)
+    }
+}
+
+struct LessonView_Previews: PreviewProvider {
+    static func preview(_ id: String, _ page: Int) -> some View {
+        LessonView(lesson: learning.lesson(id: id), sound: AppModel.preview.sound, startPage: page,
+                   onClose: {}, onFinished: {}, onOpenCompose: {})
+            .previewDisplayName("\(id.capitalized) \(page + 1)")
+    }
+
+    static var previews: some View {
+        Group {
+            ForEach(0..<6) { preview("intervals", $0) }
+            ForEach(0..<6) { preview("chords", $0) }
+        }
+        .environmentObject(AppModel.preview)
+        .preferredColorScheme(.dark)
+    }
+}

@@ -24,7 +24,7 @@ At any point, **Why?** opens the circle of fifths focused on your song: your cho
 
 **Settings:** left- or right-handed fretboard, and three recorded acoustic guitars to choose from (Warm, Bright, Full).
 
-It runs on **Android, iPhone, desktop and the web**. The music logic (theory, suggestions, sound, MIDI) is one Kotlin codebase that every version shares. Android, desktop and the web share a Compose Multiplatform UI on top of it, and the iPhone app has its own native SwiftUI screens. Home and the lessons are on Android, desktop and the web so far; the iPhone app still opens straight into Compose.
+It runs on **Android, iPhone, desktop and the web**. The music logic (theory, suggestions, sound, MIDI) is one Kotlin codebase that every version shares. Android, desktop and the web share a Compose Multiplatform UI on top of it, and the iPhone app has its own native SwiftUI screens.
 
 ## Design principles
 
@@ -98,7 +98,7 @@ On your own iPhone:
 
 With a free account the app stops opening after 7 days; press ▶ again to reinstall.
 
-The iPhone app is native SwiftUI (`iosApp/iosApp/`), with the same Stage look and the same steps. Everything below the screens comes from Kotlin: Xcode's "Compile Kotlin" build phase builds the `core` module into `SketchpadCore.framework`, and Swift uses it with `import SketchpadCore`. The same phase copies the guitar samples and the font into the app. Each SwiftUI screen has an Xcode preview (the canvas on the right, **Editor > Canvas**).
+The iPhone app is native SwiftUI (`iosApp/iosApp/`), with the same Stage look, Home, lessons and Compose steps. Everything below the screens comes from Kotlin: Xcode's "Compile Kotlin" build phase builds the `core` module into `SketchpadCore.framework`, and Swift uses it with `import SketchpadCore`. The same phase copies the guitar samples and the font into the app. Each SwiftUI screen has an Xcode preview (the canvas on the right, **Editor > Canvas**).
 
 ### Previews
 
@@ -141,7 +141,7 @@ core/src/commonMain/.../
   storage/         AppStorage: one DataStore holding settings and the current song (as JSON)
   settings/        Settings (handedness, guitar sound) and SettingsViewModel
   flow/            FlowViewModel: the guided flow's state (which step, the song so far) and every action on it
-core/src/iosMain/.../ios/   What Swift talks to: SketchpadApp (state, sound, settings) and Music (questions screens ask)
+core/src/iosMain/.../ios/   What Swift talks to: SketchpadApp (state, sound, settings, lessons done), Music (questions Compose asks) and Learning (questions the lessons ask)
 core/src/{androidMain,iosMain,jvmMain,wasmJsMain}/   The audio player for each platform
 core/src/commonTest/      Tests for theory, rhythm, audio maths, MIDI, the flow view model
 core/src/jvmTest/         Tests that touch files (settings, the saved song)
@@ -164,7 +164,10 @@ iosApp/iosApp/
   iOSApp.swift, ContentView.swift   Entry point and navigation
   AppModel.swift   The bridge: watches the Kotlin state and republishes it for SwiftUI
   Theme.swift, Components.swift     The Stage look in SwiftUI, and the shared pieces
-  *StepView.swift  The six guided steps
+  HomeView.swift   Home: up next and the skill cards
+  LessonView.swift, IntervalsPages.swift, ChordsPages.swift   The lessons
+  NeckView.swift, ChordChartView.swift, LessonParts.swift     Necks and charts (mirrored for left-handed) and shared lesson pieces
+  *StepView.swift  The six guided steps of Compose
   WhyView.swift, CircleView.swift, WheelView.swift, SettingsView.swift
 
 gradle/libs.versions.toml Every library and plugin version in one place

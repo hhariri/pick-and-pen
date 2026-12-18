@@ -25,6 +25,13 @@
 		C30B44BF31C1F224D05788B8 /* WhyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29B47F948314DD55D3A48615 /* WhyView.swift */; };
 		E4BB796ACDAB83DB19042703 /* CircleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7617C84BBC332361223C0C18 /* CircleView.swift */; };
 		C24299D89D285E985C089C0F /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 344231C687A1F4BDC84AE838 /* SettingsView.swift */; };
+		C07A0095D0AE5619163B96D9 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB63C3E1E31F726006524D30 /* HomeView.swift */; };
+		5BD4180831B4BE3D2D75EF40 /* LessonView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A93315520DA89177373A8D0 /* LessonView.swift */; };
+		78A0FA8F616160DC6A4584A8 /* LessonParts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56DA0B1D3F23A8F68D157193 /* LessonParts.swift */; };
+		01A39B06C681E06967F30649 /* NeckView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D39480CA4DCE4D776D80E56D /* NeckView.swift */; };
+		5CCC2728FA058534E9276565 /* ChordChartView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEC8933E35248BC58D44AB0C /* ChordChartView.swift */; };
+		F0FFE66FFF6E2394F44471A5 /* IntervalsPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05A0D9D00D0DD2931CF194DC /* IntervalsPages.swift */; };
+		19BC0995ACC2ACCD14E8D5AE /* ChordsPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 981B84990BF6E66C6D1876CB /* ChordsPages.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -49,6 +56,13 @@
 		29B47F948314DD55D3A48615 /* WhyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhyView.swift; sourceTree = "<group>"; };
 		7617C84BBC332361223C0C18 /* CircleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CircleView.swift; sourceTree = "<group>"; };
 		344231C687A1F4BDC84AE838 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		FB63C3E1E31F726006524D30 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		4A93315520DA89177373A8D0 /* LessonView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonView.swift; sourceTree = "<group>"; };
+		56DA0B1D3F23A8F68D157193 /* LessonParts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonParts.swift; sourceTree = "<group>"; };
+		D39480CA4DCE4D776D80E56D /* NeckView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NeckView.swift; sourceTree = "<group>"; };
+		EEC8933E35248BC58D44AB0C /* ChordChartView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChordChartView.swift; sourceTree = "<group>"; };
+		05A0D9D00D0DD2931CF194DC /* IntervalsPages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntervalsPages.swift; sourceTree = "<group>"; };
+		981B84990BF6E66C6D1876CB /* ChordsPages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChordsPages.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -114,6 +128,13 @@
 				29B47F948314DD55D3A48615 /* WhyView.swift */,
 				7617C84BBC332361223C0C18 /* CircleView.swift */,
 				344231C687A1F4BDC84AE838 /* SettingsView.swift */,
+				FB63C3E1E31F726006524D30 /* HomeView.swift */,
+				4A93315520DA89177373A8D0 /* LessonView.swift */,
+				56DA0B1D3F23A8F68D157193 /* LessonParts.swift */,
+				D39480CA4DCE4D776D80E56D /* NeckView.swift */,
+				EEC8933E35248BC58D44AB0C /* ChordChartView.swift */,
+				05A0D9D00D0DD2931CF194DC /* IntervalsPages.swift */,
+				981B84990BF6E66C6D1876CB /* ChordsPages.swift */,
 				7555FF8C242A565B00829871 /* Info.plist */,
 				2152FB032600AC8F00CF470E /* iOSApp.swift */,
 				058557D7273AAEEB004C7B11 /* Preview Content */,
@@ -237,6 +258,13 @@
 				C30B44BF31C1F224D05788B8 /* WhyView.swift in Sources */,
 				E4BB796ACDAB83DB19042703 /* CircleView.swift in Sources */,
 				C24299D89D285E985C089C0F /* SettingsView.swift in Sources */,
+				C07A0095D0AE5619163B96D9 /* HomeView.swift in Sources */,
+				5BD4180831B4BE3D2D75EF40 /* LessonView.swift in Sources */,
+				78A0FA8F616160DC6A4584A8 /* LessonParts.swift in Sources */,
+				01A39B06C681E06967F30649 /* NeckView.swift in Sources */,
+				5CCC2728FA058534E9276565 /* ChordChartView.swift in Sources */,
+				F0FFE66FFF6E2394F44471A5 /* IntervalsPages.swift in Sources */,
+				19BC0995ACC2ACCD14E8D5AE /* ChordsPages.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

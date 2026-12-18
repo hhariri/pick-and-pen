@@ -1,24 +1,43 @@
 import SwiftUI
 import SketchpadCore
 
-/// Screens you can open on top of the guided flow.
+/// Screens you can open on top of Home.
 enum Route: Hashable {
     case settings
     case why
     case circle
+    /// A lesson, by its id ("intervals" or "chords").
+    case lesson(String)
+    /// The guided flow for writing a song.
+    case compose
 }
 
-/// The navigation stack: the guided flow at the bottom, and Settings, "Why?" and the circle of fifths
-/// pushed on top. Pushed screens get the standard iOS back button and swipe-to-go-back.
+/// The navigation stack: Home at the bottom, with lessons, Compose, Settings, "Why?" and the circle of
+/// fifths pushed on top. Settings, "Why?" and the circle get the standard iOS back button; lessons and
+/// Compose have their own close button.
 struct ContentView: View {
     @EnvironmentObject private var model: AppModel
     @State private var path: [Route] = []
 
     var body: some View {
         NavigationStack(path: $path) {
-            FlowView(open: { path.append($0) })
+            HomeView(open: { path.append($0) })
                 .navigationDestination(for: Route.self) { route in
                     switch route {
+                    case .lesson(let id):
+                        LessonView(
+                            lesson: learning.lesson(id: id),
+                            sound: model.sound,
+                            onClose: { path.removeLast() },
+                            onFinished: {
+                                model.markDone(id)
+                                path.removeLast()
+                            },
+                            // Compose replaces the lesson, so closing Compose comes back to Home.
+                            onOpenCompose: { path = [.compose] }
+                        )
+                    case .compose:
+                        FlowView(open: { path.append($0) }, onHome: { path.removeAll() })
                     case .settings:
                         SettingsView()
                     case .why:
