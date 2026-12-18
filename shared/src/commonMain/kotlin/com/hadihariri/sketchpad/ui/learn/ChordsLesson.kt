@@ -41,6 +41,7 @@ import com.hadihariri.sketchpad.learn.Interval
 import com.hadihariri.sketchpad.learn.LiftAFinger
 import com.hadihariri.sketchpad.learn.OpenEFromRoot
 import com.hadihariri.sketchpad.learn.OpenShapes
+import com.hadihariri.sketchpad.learn.ThreeMoves
 import com.hadihariri.sketchpad.learn.Tuning
 import com.hadihariri.sketchpad.learn.intervals
 import com.hadihariri.sketchpad.learn.noteFor
@@ -61,6 +62,7 @@ val chordsTitles = listOf(
     "Where the three notes come from",
     "The name is the recipe",
     "Change one note, change the chord",
+    "Three moves that work on any chord",
     "Build it from the root",
     "Same chord, many places",
     "Hear it in a song",
@@ -73,8 +75,9 @@ fun ChordsPage(page: Int, player: LessonPlayer, sound: Sound, leftHanded: Boolea
         1 -> NotesFromRoot(player, leftHanded)
         2 -> NameIsTheRecipe(player)
         3 -> ChangeOneNote(player, leftHanded)
-        4 -> BuildFromRoot(player, leftHanded)
-        5 -> ManyPlaces(player, leftHanded)
+        4 -> ThreeMovesPage(player, leftHanded)
+        5 -> BuildFromRoot(player, leftHanded)
+        6 -> ManyPlaces(player, leftHanded)
         else -> HearItInASong(sound, onOpenCompose)
     }
 }
@@ -285,6 +288,53 @@ private fun BuildFromRoot(player: LessonPlayer, leftHanded: Boolean) {
                 OutlineButton("Clear", { held = emptyMap() }, Modifier.weight(1f))
             }
         }
+    }
+}
+
+/** A before and after pair of charts, the moved string ringed on the after. */
+@Composable
+private fun BeforeAfter(change: ThreeMoves.Change, leftHanded: Boolean) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
+            Text(change.from, style = MaterialTheme.typography.titleLarge, color = SketchpadColours.text)
+            ChordChart(change.before, leftHanded, width = 130.dp, label = jobLabel)
+        }
+        Text("→", style = MaterialTheme.typography.titleLarge, color = SketchpadColours.subtleText)
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
+            Text(change.to, style = MaterialTheme.typography.titleLarge, color = SketchpadColours.text)
+            ChordChart(change.after, leftHanded, width = 130.dp, label = jobLabel, ringed = setOf(change.string))
+        }
+    }
+}
+
+@Composable
+private fun ThreeMovesPage(player: LessonPlayer, leftHanded: Boolean) {
+    var moveIndex by remember { mutableIntStateOf(0) }
+    var changeIndex by remember(moveIndex) { mutableIntStateOf(0) }
+    val move = ThreeMoves.moves[moveIndex]
+    val change = move.changes[changeIndex]
+    val hear = { c: ThreeMoves.Change -> player.strums(listOf(c.before.midi, c.after.midi)) }
+    Body(ThreeMoves.INTRO)
+    Chips(ThreeMoves.moves.indices.toList(), moveIndex, { "${it + 1}. ${ThreeMoves.moves[it].title}" }) { moveIndex = it }
+    Panel {
+        Text(move.rule, style = MaterialTheme.typography.titleMedium, color = SketchpadColours.root)
+        Chips(move.changes.indices.toList(), changeIndex, { move.changes[it].name }) {
+            changeIndex = it
+            hear(move.changes[it])
+        }
+        BeforeAfter(change, leftHanded)
+        Body(change.text)
+    }
+    PlayButton("Hear ${change.from}, then ${change.to}", { hear(change) }, Modifier.fillMaxWidth(), highlighted = true)
+    Text("Rules of thumb", style = MaterialTheme.typography.titleLarge, color = SketchpadColours.text)
+    Panel {
+        Body(ThreeMoves.KEEP_THE_BASS)
+        Body(ThreeMoves.NO_ROOM)
+        BeforeAfter(ThreeMoves.noRoom, leftHanded)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PlayButton("Hear C, then C7", { hear(ThreeMoves.noRoom) }, Modifier.weight(1f))
+        }
+        Body(ThreeMoves.LIFT_OR_MOVE)
     }
 }
 

@@ -2,6 +2,7 @@ package com.hadihariri.sketchpad.learn
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class CountAcrossTest {
     private val root = Tuning.midi(CountAcross.ROOT_STRING, CountAcross.ROOT_FRET)
@@ -67,5 +68,36 @@ class GuidedBuildTest {
         val am = OpenShapes["Am"]
         GuidedBuild.suggested.forEach { (string, fret) -> assertEquals(fret, am.frets[string]) }
         assertEquals(null, am.frets[0])
+    }
+}
+
+class ThreeMovesTest {
+    @Test
+    fun `each change moves one string and never the lowest root`() {
+        (ThreeMoves.moves.flatMap { it.changes } + ThreeMoves.noRoom).forEach { c ->
+            val differing = (0..5).filter { c.before.frets[it] != c.after.frets[it] }
+            assertEquals(listOf(c.string), differing, c.name)
+            val lowest = c.before.sounding.first()
+            assertEquals("R", lowest.interval?.label, c.name)
+            assertTrue(c.string != lowest.string, c.name)
+        }
+    }
+
+    @Test
+    fun `minor moves turn the 3 into a b3 one fret back`() {
+        ThreeMoves.moves[0].changes.forEach { c ->
+            assertEquals("3", c.before.sounding.first { it.string == c.string }.interval?.label)
+            assertEquals("b3", c.after.sounding.first { it.string == c.string }.interval?.label)
+            assertEquals(1, c.before.frets[c.string]!! - c.after.frets[c.string]!!)
+        }
+    }
+
+    @Test
+    fun `seventh moves turn a spare root into a b7 two frets back`() {
+        (ThreeMoves.moves[1].changes + ThreeMoves.moves[2].changes).forEach { c ->
+            assertEquals("R", c.before.sounding.first { it.string == c.string }.interval?.label, c.name)
+            assertEquals("b7", c.after.sounding.first { it.string == c.string }.interval?.label, c.name)
+            assertEquals(2, c.before.frets[c.string]!! - c.after.frets[c.string]!!, c.name)
+        }
     }
 }

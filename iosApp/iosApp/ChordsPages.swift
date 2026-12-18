@@ -10,6 +10,7 @@ let chordsTitles = [
     "Where the three notes come from",
     "The name is the recipe",
     "Change one note, change the chord",
+    "Three moves that work on any chord",
     "Build it from the root",
     "Same chord, many places",
     "Hear it in a song",
@@ -27,8 +28,9 @@ struct ChordsPage: View {
         case 1: NotesFromRoot(player: player, leftHanded: leftHanded)
         case 2: NameIsTheRecipe(player: player)
         case 3: ChangeOneNote(player: player, leftHanded: leftHanded)
-        case 4: BuildFromRoot(player: player, leftHanded: leftHanded)
-        case 5: ManyPlaces(player: player, leftHanded: leftHanded)
+        case 4: ThreeMovesPage(player: player, leftHanded: leftHanded)
+        case 5: BuildFromRoot(player: player, leftHanded: leftHanded)
+        case 6: ManyPlaces(player: player, leftHanded: leftHanded)
         default: HearItInASong(onOpenCompose: onOpenCompose)
         }
     }
@@ -284,6 +286,70 @@ private struct BuildFromRoot: View {
                 }
             }
         }
+    }
+}
+
+/// A before and after pair of charts, the moved string ringed on the after.
+private struct BeforeAfter: View {
+    let change: ThreeMoves.Change
+    let leftHanded: Bool
+
+    var body: some View {
+        HStack(spacing: 10) {
+            VStack(spacing: 6) {
+                Text(change.from).font(AppFont.title).foregroundStyle(Stage.text)
+                ChordChartView(shape: learning.openShape(symbol: change.from), leftHanded: leftHanded, width: 130)
+            }
+            .frame(maxWidth: .infinity)
+            Text("→").font(AppFont.title).foregroundStyle(Stage.subtleText)
+            VStack(spacing: 6) {
+                Text(change.to).font(AppFont.title).foregroundStyle(Stage.text)
+                ChordChartView(shape: learning.openShape(symbol: change.to), leftHanded: leftHanded, width: 130,
+                               ringed: [Int(change.string)])
+            }
+            .frame(maxWidth: .infinity)
+        }
+    }
+}
+
+private struct ThreeMovesPage: View {
+    let player: LessonPlayer
+    let leftHanded: Bool
+    private let moves = ThreeMoves.shared
+    @State private var moveIndex = 0
+    @State private var changeIndex = 0
+
+    var body: some View {
+        let move = moves.moves[moveIndex]
+        let change = move.changes[min(changeIndex, move.changes.count - 1)]
+        BodyText(moves.INTRO)
+        Chips(options: Array(moves.moves.indices), selected: moveIndex, label: { "\($0 + 1). \(moves.moves[$0].title)" }) {
+            moveIndex = $0
+            changeIndex = 0
+        }
+        LessonPanel {
+            Text(move.rule).font(AppFont.titleMedium).foregroundStyle(Stage.root)
+                .fixedSize(horizontal: false, vertical: true)
+            Chips(options: Array(move.changes.indices), selected: changeIndex, label: { move.changes[$0].name }) {
+                changeIndex = $0
+                hear(move.changes[$0])
+            }
+            BeforeAfter(change: change, leftHanded: leftHanded)
+            BodyText(change.text)
+        }
+        PlayButton("Hear \(change.from), then \(change.to)", highlighted: true) { hear(change) }
+        Text("Rules of thumb").font(AppFont.title).foregroundStyle(Stage.text)
+        LessonPanel {
+            BodyText(moves.KEEP_THE_BASS)
+            BodyText(moves.NO_ROOM)
+            BeforeAfter(change: moves.noRoom, leftHanded: leftHanded)
+            PlayButton("Hear C, then C7") { hear(moves.noRoom) }
+            BodyText(moves.LIFT_OR_MOVE)
+        }
+    }
+
+    private func hear(_ c: ThreeMoves.Change) {
+        player.strums([learning.openShape(symbol: c.from).midi.ints, learning.openShape(symbol: c.to).midi.ints])
     }
 }
 
