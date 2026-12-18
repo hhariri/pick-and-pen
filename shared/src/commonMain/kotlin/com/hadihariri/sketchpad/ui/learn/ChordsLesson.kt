@@ -37,6 +37,7 @@ import com.hadihariri.sketchpad.learn.ChordNamer
 import com.hadihariri.sketchpad.learn.ChordShape
 import com.hadihariri.sketchpad.learn.Distance
 import com.hadihariri.sketchpad.learn.Interval
+import com.hadihariri.sketchpad.learn.LiftAFinger
 import com.hadihariri.sketchpad.learn.OpenEFromRoot
 import com.hadihariri.sketchpad.learn.OpenShapes
 import com.hadihariri.sketchpad.learn.Tuning
@@ -204,7 +205,20 @@ private fun ChangeOneNote(player: LessonPlayer, leftHanded: Boolean) {
     val shapes = listOf(OpenShapes["E"] to emptySet<Int>(), OpenShapes["Em"] to setOf(3), OpenShapes["E7"] to setOf(2))
     var picked by remember { mutableIntStateOf(0) }
     val (shape, moved) = shapes[picked]
-    Body("Start from E. Move a single finger, watch the label on that dot change, and hear what it does.")
+    var lifted by remember { mutableStateOf(false) }
+    val g = LiftAFinger.G_STRING
+    Body(LiftAFinger.INTRO)
+    Small("First, one string on its own: the G string.")
+    Panel {
+        NeckView(listOf(g), 4, listOf(if (lifted) labelledDot(g, 0, "b3", "G") else labelledDot(g, 1, "3", "G#")), leftHanded,
+            onTap = { s, f -> player.note(Tuning.midi(s, f)) })
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PlayButton("Held: G#", { lifted = false; player.note(Tuning.midi(g, 1)) }, Modifier.weight(1f), highlighted = !lifted)
+            PlayButton("Lifted: G", { lifted = true; player.note(Tuning.midi(g, 0)) }, Modifier.weight(1f), highlighted = lifted)
+        }
+        Small(if (lifted) LiftAFinger.LIFTED_TEXT else LiftAFinger.HELD_TEXT)
+    }
+    Body("Now the whole chord. Pick E, Em or E7. The dashed ring shows the string whose finger lifted.")
     Chips(shapes.indices.toList(), picked, { shapes[it].first.chord.symbol }) { picked = it; player.together(shapes[it].first.midi) }
     Panel {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -217,14 +231,10 @@ private fun ChangeOneNote(player: LessonPlayer, leftHanded: Boolean) {
         }
     }
     Panel {
-        when (picked) {
-            0 -> KeyLine("3", "The G string, 1st fret, is G#: the 3. Try Em or E7 to see what one finger does.")
-            1 -> KeyLine("b3", "Em: lift the finger on the G string. G# drops to G, so the 3 becomes a b3.")
-            else -> KeyLine("b7", "E7: lift the finger on the D string. That E drops 2 frets to D, the b7.")
-        }
+        LiftAFinger.beforeAfter[picked].forEach { Body(it) }
     }
     PlayButton("Play E, Em, E7", { player.strums(shapes.map { it.first.midi }) }, Modifier.fillMaxWidth(), highlighted = true)
-    Small("Same shape, one finger, three moods. The dashed ring shows the note that moved.")
+    Panel { Text(LiftAFinger.TAKEAWAY, style = MaterialTheme.typography.titleMedium, color = SketchpadColours.root) }
 }
 
 private val roots = listOf("A", "C", "D", "E", "G")

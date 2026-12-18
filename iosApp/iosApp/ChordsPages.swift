@@ -171,6 +171,8 @@ private struct ChangeOneNote: View {
     let player: LessonPlayer
     let leftHanded: Bool
     @State private var picked = 0
+    @State private var lifted = false
+    private let lift = LiftAFinger.shared
 
     /// Each shape, and the string whose finger moved to get there from E.
     private let shapes: [(shape: ChartShape, moved: Set<Int>)] = [
@@ -181,7 +183,19 @@ private struct ChangeOneNote: View {
 
     var body: some View {
         let shape = shapes[picked].shape
-        BodyText("Start from E. Move a single finger, watch the label on that dot change, and hear what it does.")
+        let g = Int(lift.G_STRING)
+        BodyText(lift.INTRO)
+        SmallText("First, one string on its own: the G string.")
+        LessonPanel {
+            NeckView(strings: [g], frets: 4, dots: [lifted ? labelledDot(g, 0, "b3", shown: "G") : labelledDot(g, 1, "3", shown: "G#")],
+                     leftHanded: leftHanded) { s, f in player.note(midiAt(s, f)) }
+            HStack(spacing: 8) {
+                PlayButton("Held: G#", highlighted: !lifted) { lifted = false; player.note(midiAt(g, 1)) }
+                PlayButton("Lifted: G", highlighted: lifted) { lifted = true; player.note(midiAt(g, 0)) }
+            }
+            SmallText(lifted ? lift.LIFTED_TEXT : lift.HELD_TEXT)
+        }
+        BodyText("Now the whole chord. Pick E, Em or E7. The dashed ring shows the string whose finger lifted.")
         Chips(options: Array(shapes.indices), selected: picked, label: { shapes[$0].shape.symbol }) {
             picked = $0
             player.together(shapes[$0].shape.midi.ints)
@@ -197,14 +211,13 @@ private struct ChangeOneNote: View {
             }
         }
         LessonPanel {
-            switch picked {
-            case 0: KeyLine("3", "The G string, 1st fret, is G#: the 3. Try Em or E7 to see what one finger does.")
-            case 1: KeyLine("b3", "Em: lift the finger on the G string. G# drops to G, so the 3 becomes a b3.")
-            default: KeyLine("b7", "E7: lift the finger on the D string. That E drops 2 frets to D, the b7.")
-            }
+            ForEach(lift.beforeAfter[picked], id: \.self) { BodyText($0) }
         }
         PlayButton("Play E, Em, E7", highlighted: true) { player.strums(shapes.map { $0.shape.midi.ints }) }
-        SmallText("Same shape, one finger, three moods. The dashed ring shows the note that moved.")
+        LessonPanel {
+            Text(lift.TAKEAWAY).font(AppFont.titleMedium).foregroundStyle(Stage.root)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 }
 
