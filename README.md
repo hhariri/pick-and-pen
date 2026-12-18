@@ -26,10 +26,6 @@ At any point, **Why?** opens the circle of fifths focused on your song: your cho
 
 It runs on **Android, iPhone, desktop and the web**. The music logic (theory, suggestions, sound, MIDI) is one Kotlin codebase that every version shares. Android, desktop and the web share a Compose Multiplatform UI on top of it, and the iPhone app has its own native SwiftUI screens. Home and the lessons are on Android, desktop and the web so far; the iPhone app still opens straight into Compose.
 
-<img src="docs/screens/01-feel.jpg" width="200" alt="Pick a feel"> <img src="docs/screens/05-rhythm-strum.jpg" width="200" alt="Pick a rhythm"> <img src="docs/screens/08-play-left-handed.jpg" width="200" alt="Play over it, left-handed"> <img src="docs/screens/10-why-minor.jpg" width="200" alt="Why does this work?">
-
-Every screen is in **[docs/SCREENS.md](docs/SCREENS.md)**.
-
 ## Design principles
 
 Song Sketchpad is a learning app first. Writing songs is how you learn, and the goal is that one day you don't need the app. Every feature should follow these:

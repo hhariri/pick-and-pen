@@ -1,6 +1,6 @@
 # Contributing to Song Sketchpad
 
-Thanks for having a look. This started as a project to get better at Android and Kotlin Multiplatform, and it's grown into a proper songwriting helper for guitarists. Contributions are welcome, big or small.
+Thanks for having a look. Song Sketchpad is about learning and teaching guitar: helping people understand how music works, so they can work things out for themselves. Contributions are welcome, big or small.
 
 ## Ways to help
 
