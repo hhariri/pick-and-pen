@@ -218,9 +218,12 @@ private fun BuildFromRoot(player: LessonPlayer, leftHanded: Boolean) {
             }
             if (named.name == null) Small("The lowest note is heard as the root. Try putting ${target.root} lowest.")
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PlayButton("Hear it", { player.together(held.map { (s, f) -> Tuning.midi(s, f) }) }, Modifier.weight(1f), highlighted = held.size >= 3)
-            OutlineButton("Clear", { held = emptyMap() }, Modifier.weight(1f))
+        // Only once something is held: with nothing held they'd have nothing to play or clear.
+        if (held.isNotEmpty()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                PlayButton("Hear it", { player.together(held.map { (s, f) -> Tuning.midi(s, f) }) }, Modifier.weight(1f), highlighted = held.size >= 3)
+                OutlineButton("Clear", { held = emptyMap() }, Modifier.weight(1f))
+            }
         }
     }
 }

@@ -214,9 +214,12 @@ private struct BuildFromRoot: View {
             } else {
                 BodyText("Tap the dots you'd like to hold. They'll stay lit.")
             }
-            HStack(spacing: 8) {
-                PlayButton("Hear it", highlighted: held.count >= 3) { player.together(heldMidi) }
-                OutlineButton("Clear") { held = [:] }
+            // Only once something is held: with nothing held they'd have nothing to play or clear.
+            if !held.isEmpty {
+                HStack(spacing: 8) {
+                    PlayButton("Hear it", highlighted: held.count >= 3) { player.together(heldMidi) }
+                    OutlineButton("Clear") { held = [:] }
+                }
             }
         }
     }
