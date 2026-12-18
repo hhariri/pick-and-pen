@@ -6,6 +6,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -15,6 +18,7 @@ import com.hadihariri.sketchpad.flow.Step
 import com.hadihariri.sketchpad.settings.Handedness
 import com.hadihariri.sketchpad.theory.diatonicChords
 import com.hadihariri.sketchpad.ui.SketchpadColours
+import com.hadihariri.sketchpad.ui.components.ConfirmDialog
 import com.hadihariri.sketchpad.ui.components.GlassPanel
 import com.hadihariri.sketchpad.ui.components.SectionLabel
 import com.hadihariri.sketchpad.ui.components.StepScaffold
@@ -30,6 +34,17 @@ fun FlowScreen(
     onHome: (() -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    var confirmingStartOver by remember { mutableStateOf(false) }
+    if (confirmingStartOver) {
+        ConfirmDialog(
+            title = "Start a new song?",
+            text = "This clears the song you're working on and goes back to step 1.",
+            confirmLabel = "Start over",
+            keepLabel = "Keep my song",
+            onConfirm = { confirmingStartOver = false; sound.stop(); viewModel.startOver() },
+            onDismiss = { confirmingStartOver = false },
+        )
+    }
 
     StepScaffold(
         stepNumber = state.stepNumber,
@@ -44,6 +59,7 @@ fun FlowScreen(
         onWhy = onOpenCircle,
         onSettings = onOpenSettings,
         onHome = onHome,
+        onStartOver = { confirmingStartOver = true },
     ) {
         when (state.step) {
             Step.FEEL -> FeelStep(
@@ -57,7 +73,7 @@ fun FlowScreen(
                     sound.play(key.diatonicChords().first().chord)
                 },
                 onTempoChanged = viewModel::changeTempo,
-                onStartOver = viewModel::startOver,
+                onStartOver = { confirmingStartOver = true },
             )
             Step.PROGRESSION -> ProgressionStep(
                 song = state.song,

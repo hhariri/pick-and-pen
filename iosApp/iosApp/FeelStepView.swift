@@ -4,6 +4,7 @@ import SketchpadCore
 /// Step 1: four feel tiles, then the key and tempo you're starting from.
 struct FeelStepView: View {
     @EnvironmentObject private var model: AppModel
+    @State private var confirmingStartOver = false
 
     var body: some View {
         let song = model.song
@@ -45,10 +46,11 @@ struct FeelStepView: View {
                     .padding(.top, 14)
                 }
 
-                Button("Start a new song") { model.flow.startOver() }
+                Button("Start a new song") { confirmingStartOver = true }
                     .font(AppFont.titleMedium)
                     .foregroundStyle(Stage.subtleText)
                     .padding(.vertical, 18)
+                    .startOverAlert(isPresented: $confirmingStartOver) { model.sound.stop(); model.flow.startOver() }
             }
         }
     }

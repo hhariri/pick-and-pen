@@ -36,6 +36,9 @@ import com.hadihariri.sketchpad.settings.Handedness
 import com.hadihariri.sketchpad.ui.SketchpadColours
 import com.hadihariri.sketchpad.ui.components.CircleButton
 import com.hadihariri.sketchpad.ui.components.CloseIcon
+import com.hadihariri.sketchpad.ui.components.RestartIcon
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import com.hadihariri.sketchpad.ui.components.PrimaryButton
 import com.hadihariri.sketchpad.ui.components.SectionLabel
 
@@ -69,6 +72,13 @@ fun LessonScreen(
                 }
             }
             Spacer(Modifier.width(12.dp))
+            // Back to page 1. Only once you've moved on, and the lesson's Done mark stays.
+            if (page > 0) {
+                Box(Modifier.semantics { contentDescription = "Start over" }) {
+                    CircleButton(onClick = { sound.stop(); page = 0 }, size = 36.dp) { RestartIcon() }
+                }
+                Spacer(Modifier.width(12.dp))
+            }
             Text(handedness.label, style = MaterialTheme.typography.labelMedium, color = SketchpadColours.subtleText)
         }
         // A fresh scroll position and fresh page state for every page.

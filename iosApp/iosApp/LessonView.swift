@@ -68,6 +68,12 @@ struct LessonView: View {
                 }
             }
             .padding(.horizontal, 14)
+            // Back to page 1. Only once you've moved on, and the lesson's Done mark stays.
+            if page > 0 {
+                CircleButton(symbol: "arrow.counterclockwise", size: 36) { player.stop(); page = 0 }
+                    .accessibilityLabel("Start over")
+                    .padding(.trailing, 12)
+            }
             Text(model.settings.handedness.label).font(AppFont.labelMedium).foregroundStyle(Stage.subtleText)
         }
         .padding(.top, 14)

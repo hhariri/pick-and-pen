@@ -1,5 +1,7 @@
 package com.hadihariri.sketchpad.ui.components
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -53,6 +55,8 @@ fun StepScaffold(
     onWhy: () -> Unit,
     onSettings: () -> Unit,
     onHome: (() -> Unit)? = null,
+    /** Shows a ↺ button that starts a new song. The caller asks before clearing anything. */
+    onStartOver: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
@@ -77,6 +81,12 @@ fun StepScaffold(
                 color = SketchpadColours.subtleText,
             )
             Spacer(Modifier.width(8.dp))
+            if (onStartOver != null) {
+                Box(Modifier.semantics { contentDescription = "Start a new song" }) {
+                    CircleButton(onClick = onStartOver, size = 36.dp) { RestartIcon() }
+                }
+                Spacer(Modifier.width(8.dp))
+            }
             CircleButton(onClick = onSettings, size = 36.dp) { GearIcon() }
         }
         Spacer(Modifier.height(12.dp))

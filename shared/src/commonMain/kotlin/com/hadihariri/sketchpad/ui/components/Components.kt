@@ -142,6 +142,61 @@ fun CloseIcon(colour: Color = SketchpadColours.text, modifier: Modifier = Modifi
     }
 }
 
+/** A ↺ for Start over buttons: a circle open at the top left, with an arrowhead at the top pointing back left. */
+@Composable
+fun RestartIcon(colour: Color = SketchpadColours.text, modifier: Modifier = Modifier.size(17.dp)) {
+    Canvas(modifier) {
+        val w = size.width
+        val stroke = w * 0.12f
+        val inset = w * 0.14f
+        val r = w / 2 - inset
+        // From just right of the top, clockwise round to the upper left, leaving a gap at the top left.
+        drawArc(
+            colour, startAngle = -100f, sweepAngle = 300f, useCenter = false,
+            topLeft = Offset(inset, inset), size = androidx.compose.ui.geometry.Size(r * 2, r * 2),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(stroke, cap = StrokeCap.Round),
+        )
+        val angle = -100.0 * PI / 180
+        val tip = Offset(w / 2 + r * cos(angle).toFloat(), w / 2 + r * sin(angle).toFloat())
+        drawLine(colour, tip, tip + Offset(w * 0.2f, -w * 0.16f), stroke, StrokeCap.Round)
+        drawLine(colour, tip, tip + Offset(w * 0.2f, w * 0.16f), stroke, StrokeCap.Round)
+    }
+}
+
+/** Asks before throwing work away. Dismissing it, or tapping [keepLabel], keeps everything as it is. */
+@Composable
+fun ConfirmDialog(
+    title: String,
+    text: String,
+    confirmLabel: String,
+    keepLabel: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = SketchpadColours.backdropBottom,
+        titleContentColor = SketchpadColours.text,
+        textContentColor = SketchpadColours.subtleText,
+        title = { Text(title, style = MaterialTheme.typography.titleLarge) },
+        text = { Text(text, style = MaterialTheme.typography.bodyMedium) },
+        confirmButton = {
+            Text(
+                confirmLabel,
+                Modifier.clip(CircleShape).clickable(role = Role.Button, onClick = onConfirm).padding(horizontal = 14.dp, vertical = 10.dp),
+                style = MaterialTheme.typography.labelLarge, color = SketchpadColours.root,
+            )
+        },
+        dismissButton = {
+            Text(
+                keepLabel,
+                Modifier.clip(CircleShape).clickable(role = Role.Button, onClick = onDismiss).padding(horizontal = 14.dp, vertical = 10.dp),
+                style = MaterialTheme.typography.labelLarge, color = SketchpadColours.text,
+            )
+        },
+    )
+}
+
 /** A secondary, outlined version of [PrimaryButton]. */
 @Composable
 fun OutlineButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {

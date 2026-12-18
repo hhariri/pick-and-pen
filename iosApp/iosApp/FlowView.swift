@@ -15,6 +15,7 @@ struct FlowView: View {
     let open: (Route) -> Void
     /// Back to Home. Nil hides the close button (e.g. in previews).
     var onHome: (() -> Void)? = nil
+    @State private var confirmingStartOver = false
 
     var body: some View {
         let state = model.state
@@ -41,6 +42,7 @@ struct FlowView: View {
         .stageBackground()
         .toolbar(.hidden, for: .navigationBar)
         .animation(.easeInOut(duration: 0.2), value: state.step)
+        .startOverAlert(isPresented: $confirmingStartOver) { model.sound.stop(); model.flow.startOver() }
     }
 
     @ViewBuilder
@@ -69,6 +71,9 @@ struct FlowView: View {
                     .font(AppFont.titleMedium)
                     .foregroundStyle(Stage.subtleText)
                     .padding(.horizontal, 10)
+                CircleButton(symbol: "arrow.counterclockwise", size: 36) { confirmingStartOver = true }
+                    .accessibilityLabel("Start a new song")
+                    .padding(.trailing, 8)
                 CircleButton(symbol: "gearshape", size: 36) { open(.settings) }
                     .accessibilityLabel("Settings")
             }
@@ -110,5 +115,17 @@ struct FlowView_Previews: PreviewProvider {
         NavigationStack { FlowView(open: { _ in }) }
             .environmentObject(AppModel.preview)
             .preferredColorScheme(.dark)
+    }
+}
+
+extension View {
+    /// Asks before throwing the current song away. "Keep my song" leaves everything as it is.
+    func startOverAlert(isPresented: Binding<Bool>, onConfirm: @escaping () -> Void) -> some View {
+        alert("Start a new song?", isPresented: isPresented) {
+            Button("Start over", role: .destructive, action: onConfirm)
+            Button("Keep my song", role: .cancel) {}
+        } message: {
+            Text("This clears the song you're working on and goes back to step 1.")
+        }
     }
 }
