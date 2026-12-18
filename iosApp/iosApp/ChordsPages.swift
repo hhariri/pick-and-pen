@@ -7,6 +7,7 @@ import SketchpadCore
 
 let chordsTitles = [
     "Take apart a chord you know",
+    "Where the three notes come from",
     "The name is the recipe",
     "Change one note, change the chord",
     "Build it from the root",
@@ -23,10 +24,11 @@ struct ChordsPage: View {
     var body: some View {
         switch page {
         case 0: TakeApart(player: player, leftHanded: leftHanded)
-        case 1: NameIsTheRecipe(player: player)
-        case 2: ChangeOneNote(player: player, leftHanded: leftHanded)
-        case 3: BuildFromRoot(player: player, leftHanded: leftHanded)
-        case 4: ManyPlaces(player: player, leftHanded: leftHanded)
+        case 1: NotesFromRoot(player: player, leftHanded: leftHanded)
+        case 2: NameIsTheRecipe(player: player)
+        case 3: ChangeOneNote(player: player, leftHanded: leftHanded)
+        case 4: BuildFromRoot(player: player, leftHanded: leftHanded)
+        case 5: ManyPlaces(player: player, leftHanded: leftHanded)
         default: HearItInASong(onOpenCompose: onOpenCompose)
         }
     }
@@ -78,7 +80,66 @@ private struct TakeApart: View {
             PlayButton("Each string") { player.sequence(e.midi.ints, gap: 0.32) }
             PlayButton("Only the three", highlighted: true) { player.together([40, 47, 56]) }
         }
-        SmallText("Tap any string on the chart to hear it alone. \"Only the three\" plays just E, B and G# once each, and it's still E.")
+        SmallText("Tap any string on the chart to hear it alone. \"Only the three\" plays just E, G# and B together, and it's still E.")
+    }
+}
+
+private struct NotesFromRoot: View {
+    let player: LessonPlayer
+    let leftHanded: Bool
+    private let e = learning.openShape(symbol: "E")
+    private let from = OpenEFromRoot.shared
+    @State private var count = OpenEFromRoot.shared.counts.first!
+    @State private var picked: Int?
+
+    var body: some View {
+        let frets = Int(count.frets)
+        BodyText("Open E has three notes: E, G# and B. You can work out each one from the root, using the distances from Intervals.")
+        SmallText("First on one string. The root is the open low E.")
+        Chips(options: from.counts, selected: count, label: { "The \($0.label)" }) {
+            count = $0
+            player.sequence([midiAt(0, 0), midiAt(0, Int($0.frets))], gap: 0.6)
+        }
+        LessonPanel {
+            NeckView(strings: [0], frets: 8, dots: [labelledDot(0, 0, "R", shown: "E"), labelledDot(0, frets, count.label, shown: count.note)],
+                     leftHanded: leftHanded, arcs: [NeckArc(string: 0, from: 0, to: frets, label: "\(frets) frets")]) { s, f in
+                player.note(midiAt(s, f))
+            }
+            BodyText(count.text)
+        }
+        PlayButton("Root, then the \(count.label)", highlighted: true) { player.sequence([midiAt(0, 0), midiAt(0, frets)], gap: 0.6) }
+        SmallText("F# and G# are the in-between notes, like the in-between frets. More on that in Keys.")
+        BodyText("Now the open E shape, string by string. Tap a row to find that string on the chart and hear it.")
+        LessonPanel {
+            ChordChartView(shape: e, leftHanded: leftHanded, ringed: picked.map { [$0] } ?? []) { string in
+                pick(from.rows[string])
+            }
+            .frame(maxWidth: .infinity)
+            ForEach(Array(from.rows.enumerated()), id: \.offset) { _, row in
+                Button { pick(row) } label: {
+                    HStack(alignment: .top, spacing: 10) {
+                        LabelBadge(label: row.label, size: 26)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("\(row.note) · \(row.where)").font(AppFont.titleMedium).foregroundStyle(Stage.text)
+                            Text(row.how).font(AppFont.bodySmall).foregroundStyle(Stage.subtleText)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 6)
+                    .background(picked == Int(row.string) ? Stage.faint : .clear, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        BodyText("So a major chord is a root, the note 4 frets above it and the note 7 frets above it. Try it from A: A, C# and E.")
+        PlayButton("A, C# and E", highlighted: true) { player.together(from.fromA.map { Int(truncating: $0) }) }
+    }
+
+    private func pick(_ row: OpenEFromRoot.StringRow) {
+        picked = Int(row.string)
+        player.note(midiAt(Int(row.string), Int(row.fret)))
     }
 }
 

@@ -37,6 +37,7 @@ import com.hadihariri.sketchpad.learn.ChordNamer
 import com.hadihariri.sketchpad.learn.ChordShape
 import com.hadihariri.sketchpad.learn.Distance
 import com.hadihariri.sketchpad.learn.Interval
+import com.hadihariri.sketchpad.learn.OpenEFromRoot
 import com.hadihariri.sketchpad.learn.OpenShapes
 import com.hadihariri.sketchpad.learn.Tuning
 import com.hadihariri.sketchpad.learn.intervals
@@ -55,6 +56,7 @@ import kotlinx.coroutines.delay
 
 val chordsTitles = listOf(
     "Take apart a chord you know",
+    "Where the three notes come from",
     "The name is the recipe",
     "Change one note, change the chord",
     "Build it from the root",
@@ -66,10 +68,11 @@ val chordsTitles = listOf(
 fun ChordsPage(page: Int, player: LessonPlayer, sound: Sound, leftHanded: Boolean, onOpenCompose: () -> Unit) {
     when (page) {
         0 -> TakeApart(player, leftHanded)
-        1 -> NameIsTheRecipe(player)
-        2 -> ChangeOneNote(player, leftHanded)
-        3 -> BuildFromRoot(player, leftHanded)
-        4 -> ManyPlaces(player, leftHanded)
+        1 -> NotesFromRoot(player, leftHanded)
+        2 -> NameIsTheRecipe(player)
+        3 -> ChangeOneNote(player, leftHanded)
+        4 -> BuildFromRoot(player, leftHanded)
+        5 -> ManyPlaces(player, leftHanded)
         else -> HearItInASong(sound, onOpenCompose)
     }
 }
@@ -105,7 +108,58 @@ private fun TakeApart(player: LessonPlayer, leftHanded: Boolean) {
         PlayButton("Each string", { player.sequence(e.midi, 320) }, Modifier.weight(1f))
         PlayButton("Only the three", { player.together(listOf(40, 47, 56)) }, Modifier.weight(1f), highlighted = true)
     }
-    Small("Tap any string on the chart to hear it alone. \"Only the three\" plays just E, B and G# once each, and it's still E.")
+    Small("Tap any string on the chart to hear it alone. \"Only the three\" plays just E, G# and B together, and it's still E.")
+}
+
+@Composable
+private fun NotesFromRoot(player: LessonPlayer, leftHanded: Boolean) {
+    val e = OpenShapes["E"]
+    var count by remember { mutableStateOf(OpenEFromRoot.counts.first()) }
+    var picked by remember { mutableStateOf<Int?>(null) }
+    Body("Open E has three notes: E, G# and B. You can work out each one from the root, using the distances from Intervals.")
+    Small("First on one string. The root is the open low E.")
+    Chips(OpenEFromRoot.counts, count, { "The ${it.label}" }) {
+        count = it
+        player.sequence(listOf(Tuning.midi(0, 0), Tuning.midi(0, it.frets)), 600)
+    }
+    Panel {
+        NeckView(listOf(0), 8, listOf(labelledDot(0, 0, "R", "E"), labelledDot(0, count.frets, count.label, count.note)), leftHanded,
+            arcs = listOf(NeckArc(0, 0, count.frets, "${count.frets} frets")),
+            onTap = { s, f -> player.note(Tuning.midi(s, f)) })
+        Body(count.text)
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        PlayButton("Root, then the ${count.label}", {
+            player.sequence(listOf(Tuning.midi(0, 0), Tuning.midi(0, count.frets)), 600)
+        }, Modifier.weight(1f), highlighted = true)
+    }
+    Small("F# and G# are the in-between notes, like the in-between frets. More on that in Keys.")
+    Body("Now the open E shape, string by string. Tap a row to find that string on the chart and hear it.")
+    Panel {
+        ChordChart(e, leftHanded, width = 170.dp, label = jobLabel, ringed = setOfNotNull(picked),
+            onTap = { string, _ -> picked = string; player.note(Tuning.midi(string, OpenEFromRoot.rows[string].fret)) })
+        OpenEFromRoot.rows.forEach { row ->
+            val on = picked == row.string
+            val shape = RoundedCornerShape(12.dp)
+            Row(
+                Modifier.fillMaxWidth().clip(shape)
+                    .background(if (on) SketchpadColours.faint else Color.Transparent)
+                    .clickable(role = Role.Button) { picked = row.string; player.note(Tuning.midi(row.string, row.fret)) }
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                LabelBadge(row.label, size = 26)
+                Column {
+                    Text("${row.note} · ${row.where}", style = MaterialTheme.typography.titleSmall, color = SketchpadColours.text)
+                    Text(row.how, style = MaterialTheme.typography.bodySmall, color = SketchpadColours.subtleText)
+                }
+            }
+        }
+    }
+    Body("So a major chord is a root, the note 4 frets above it and the note 7 frets above it. Try it from A: A, C# and E.")
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        PlayButton("A, C# and E", { player.together(OpenEFromRoot.fromA) }, Modifier.weight(1f), highlighted = true)
+    }
 }
 
 @Composable

@@ -8,7 +8,7 @@ data class LearnLesson(val id: String, val title: String, val subtitle: String, 
 
 object Learn {
     val intervals = LearnLesson("intervals", "Intervals", "The distances every chord and scale is built from", 7)
-    val chords = LearnLesson("chords", "Chords", "Take chords apart, then build your own", 6)
+    val chords = LearnLesson("chords", "Chords", "Take chords apart, then build your own", 7)
 
     val path = listOf(intervals, chords)
 

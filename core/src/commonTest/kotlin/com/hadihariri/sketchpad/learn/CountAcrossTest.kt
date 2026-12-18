@@ -38,3 +38,25 @@ class CountAcrossTest {
         assertEquals(listOf("1st", "2nd", "3rd", "4th", "11th", "12th", "21st"), listOf(1, 2, 3, 4, 11, 12, 21).map(::ordinal))
     }
 }
+
+class OpenEFromRootTest {
+    private val e = OpenShapes["E"]
+
+    @Test
+    fun `the rows match the open E shape and its jobs`() {
+        assertEquals(e.sounding.size, OpenEFromRoot.rows.size)
+        OpenEFromRoot.rows.zip(e.sounding).forEach { (row, note) ->
+            assertEquals(note.string, row.string)
+            assertEquals(note.fret, row.fret)
+            assertEquals(note.interval?.label, row.label)
+            assertEquals(Distance.noteName(note.midi).replace("Ab", "G#"), row.note)
+        }
+    }
+
+    @Test
+    fun `the counts land on G sharp and B`() {
+        OpenEFromRoot.counts.forEach { count ->
+            assertEquals(count.label, Interval.of(e.chord, (Tuning.midi(0, 0) + count.frets).mod(12))?.label)
+        }
+    }
+}
