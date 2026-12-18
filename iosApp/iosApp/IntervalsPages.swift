@@ -9,7 +9,8 @@ let intervalsTitles = [
     "An interval is a distance",
     "The distances that matter",
     "How the strings connect",
-    "The same distance, a shorter reach",
+    "Counting onto the next string",
+    "The one exception: G to B",
     "Stack them, and you have a chord",
 ]
 
@@ -24,7 +25,8 @@ struct IntervalsPage: View {
         case 1: IntervalIsADistance(player: player, leftHanded: leftHanded)
         case 2: DistancesThatMatter(player: player, leftHanded: leftHanded)
         case 3: HowStringsConnect(player: player, leftHanded: leftHanded)
-        case 4: ShorterReach(player: player, leftHanded: leftHanded)
+        case 4: CountOntoNextString(player: player, leftHanded: leftHanded)
+        case 5: GToBException(player: player, leftHanded: leftHanded)
         default: StackThem(player: player, leftHanded: leftHanded)
         }
     }
@@ -190,37 +192,53 @@ private struct HowStringsConnect: View {
             }
         }
         BodyText("The same note. So the A string is the E string carrying on, starting where its 5th fret is. Any fret on A is the same note as 5 frets further toward the body on E.")
-        SmallText("Every pair of neighbouring strings works like this, with one quirk: from G to B it's 4 frets, not 5. It only matters once you cross between those two.")
+        SmallText("Every pair of neighbouring strings works like this, with one exception, G to B. You'll meet it in two pages.")
     }
 }
 
-private struct ShorterReach: View {
+private struct CountOntoNextString: View {
     let player: LessonPlayer
     let leftHanded: Bool
     @State private var interval = FirstInterval.fifth
-    private let root = 5 // A on the low E
+    @State private var stage = CountAcross.Stage.countAlong
+    private let count = CountAcross.shared
+    private let stages: [CountAcross.Stage] = [.countAlong, .cross, .whatsLeft]
 
     var body: some View {
-        let frets = Int(interval.frets)
-        let across = interval == FirstInterval.flatSeventh || interval == FirstInterval.octave ? 2 : 1
-        let found = Int(learning.across(string: Int32(lowE), fret: Int32(root), frets: Int32(frets), across: Int32(across)))
-        let otherFret: Int? = found >= 0 ? found : nil
-        let sameFret: Int? = root + frets <= 12 ? root + frets : nil
-        BodyText("A 5 is 7 frets along the same string. That's a stretch. Step to the next string and it's much closer.")
-        Chips(options: learning.firstIntervals(), selected: interval, label: { $0.label == "8" ? "Octave" : $0.label }) { interval = $0 }
+        let root = Int(count.ROOT_FRET)
+        let string = Int(count.landingString(interval: interval))
+        let fret = Int(count.landingFret(interval: interval))
+        let along = root + Int(interval.frets)
+        let isOctave = interval == FirstInterval.octave
+        BodyText("You've just seen that the A string starts where the E string's 5th fret is. So stepping up one string covers 5 frets for free.")
+        BodyText("Pick an interval, then follow the count. The root is A, on the low E string's 5th fret.")
+        Chips(options: learning.firstIntervals(), selected: interval, label: { $0 == FirstInterval.octave ? "Octave" : $0.label }) {
+            interval = $0
+            stage = .countAlong
+        }
+        Chips(options: stages, selected: stage, label: { "\(Int($0.ordinal) + 1). \($0.title)" }) {
+            stage = $0
+            if $0 == .whatsLeft { playRootThen(string, fret) }
+        }
         LessonPanel {
-            NeckView(strings: [0, 1, 2], frets: 12, dots: dots(across: across, sameFret: sameFret, otherFret: otherFret), leftHanded: leftHanded,
-                     arcs: sameFret.map { [NeckArc(string: lowE, from: root, to: $0, label: "\(frets) frets")] } ?? [],
-                     links: otherFret.map { [NeckLink(fromString: lowE, fromFret: root, toString: across, toFret: $0)] } ?? []) { s, f in
+            NeckView(strings: [0, 1, 2], frets: 17, dots: dots(root: root, along: along, string: string, fret: fret), leftHanded: leftHanded,
+                     arcs: arcs(root: root, along: along),
+                     links: links(root: root, string: string, fret: fret)) { s, f in
                 player.note(midiAt(s, f))
             }
-            if let otherFret {
-                SmallText("\(frets) frets along. Crossing \(across) string\(across == 1 ? "" : "s") takes off \(5 * across), so it's \(across == 1 ? "the next string" : "two strings over"), \(Self.describeMove(otherFret - root)).")
+            BodyText(text())
+        }
+        HStack(spacing: 8) {
+            PlayButton("Root, then the \(isOctave ? "octave" : interval.label)", highlighted: true) { playRootThen(string, fret) }
+            if stage != .whatsLeft {
+                OutlineButton("Next step") {
+                    let next = stages[Int(stage.ordinal) + 1]
+                    stage = next
+                    if next == .whatsLeft { playRootThen(string, fret) }
+                }
             }
         }
-        PlayButton("Root, then the \(interval.label == "8" ? "octave" : interval.label)", highlighted: true) {
-            player.thenTogether(midiAt(lowE, root), midiAt(lowE, root + frets))
-        }
+        SmallText("In short, from any root on the low E or A string:")
         LessonPanel {
             KeyLine("5", "Next string, 2 frets toward the body")
             KeyLine("3", "Next string, 1 fret back toward the nut")
@@ -230,17 +248,86 @@ private struct ShorterReach: View {
         }
     }
 
-    private func dots(across: Int, sameFret: Int?, otherFret: Int?) -> [NeckDot] {
+    private func playRootThen(_ string: Int, _ fret: Int) {
+        player.sequence([midiAt(lowE, Int(count.ROOT_FRET)), midiAt(string, fret)], gap: 0.6)
+    }
+
+    private func text() -> String {
+        switch stage {
+        case .countAlong: return count.countAlong(interval: interval)
+        case .cross: return count.cross(interval: interval)
+        default: return count.whatsLeft(interval: interval)
+        }
+    }
+
+    private func dots(root: Int, along: Int, string: Int, fret: Int) -> [NeckDot] {
         var dots = [labelledDot(lowE, root, "R")]
-        if let sameFret { dots.append(labelledDot(lowE, sameFret, interval.label)) }
-        if let otherFret { dots.append(labelledDot(across, otherFret, interval.label)) }
+        if stage != .whatsLeft { dots.append(labelledDot(lowE, along, interval.label)) }
+        if stage == .cross { dots.append(NeckDot(string: string, fret: root, label: "", colour: Stage.faint, ghost: true)) }
+        if stage == .whatsLeft { dots.append(labelledDot(string, fret, interval.label)) }
         return dots
     }
 
-    private static func describeMove(_ move: Int) -> String {
-        if move > 0 { return "\(move) fret\(move == 1 ? "" : "s") toward the body" }
-        if move < 0 { return "\(-move) fret\(move == -1 ? "" : "s") back toward the nut" }
-        return "the same fret"
+    private func arcs(root: Int, along: Int) -> [NeckArc] {
+        switch stage {
+        case .countAlong: return [NeckArc(string: lowE, from: root, to: along, label: "\(interval.frets) frets")]
+        case .cross:
+            return (0..<Int(count.crossPieceCount(interval: interval))).map { i in
+                let index = Int32(i)
+                return NeckArc(string: lowE, from: Int(count.crossPieceFrom(interval: interval, index: index)),
+                               to: Int(count.crossPieceTo(interval: interval, index: index)),
+                               label: count.crossPieceLabel(interval: interval, index: index))
+            }
+        default: return []
+        }
+    }
+
+    private func links(root: Int, string: Int, fret: Int) -> [NeckLink] {
+        switch stage {
+        case .countAlong: return []
+        case .cross: return [NeckLink(fromString: lowE, fromFret: root, toString: string, toFret: root)]
+        default: return [NeckLink(fromString: lowE, fromFret: root, toString: string, toFret: fret)]
+        }
+    }
+}
+
+private struct GToBException: View {
+    let player: LessonPlayer
+    let leftHanded: Bool
+    @State private var picked = GToB.shared.examples.first!
+    private let g = 3
+    private let b = 4
+
+    var body: some View {
+        BodyText("Every pair of neighbouring strings is 5 frets apart, except G to B. B starts at the G string's 4th fret.")
+        LessonPanel {
+            NeckView(strings: [g, b], frets: 8, dots: [labelledDot(g, 4, "R", shown: "B"), labelledDot(b, 0, "R", shown: "B")], leftHanded: leftHanded,
+                     links: [NeckLink(fromString: g, fromFret: 4, toString: b, toFret: 0)]) { s, f in
+                player.note(midiAt(s, f))
+            }
+            SmallText("Tap the G string's 4th fret, then the open B. The same note.")
+        }
+        BodyText("So a move that crosses from G to B takes off 4, not 5. The note lands one fret further toward the body than the rule of thumb says.")
+        SmallText("The same interval, a 5 above A, on either side of the exception:")
+        Chips(options: GToB.shared.examples, selected: picked, label: { $0.name }) {
+            picked = $0
+            play([$0])
+        }
+        LessonPanel {
+            NeckView(strings: [2, 3, 4], frets: 12,
+                     dots: [labelledDot(Int(picked.rootString), Int(picked.rootFret), "R"), labelledDot(Int(picked.fiveString), Int(picked.fiveFret), "5")],
+                     leftHanded: leftHanded,
+                     links: [NeckLink(fromString: Int(picked.rootString), fromFret: Int(picked.rootFret), toString: Int(picked.fiveString), toFret: Int(picked.fiveFret))]) { s, f in
+                player.note(midiAt(s, f))
+            }
+            BodyText(picked.text)
+        }
+        PlayButton("Play both", highlighted: true) { play(GToB.shared.examples) }
+        SmallText("Both sound like a 5. B to the high E is a normal 5 frets again: only the G to B gap is different, and any move that passes over it picks up the extra fret.")
+    }
+
+    private func play(_ examples: [GToB.Example]) {
+        player.sequence(examples.flatMap { [midiAt(Int($0.rootString), Int($0.rootFret)), midiAt(Int($0.fiveString), Int($0.fiveFret))] }, gap: 0.6)
     }
 }
 

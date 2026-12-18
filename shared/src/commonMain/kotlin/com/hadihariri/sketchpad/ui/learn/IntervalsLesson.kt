@@ -16,10 +16,13 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import com.hadihariri.sketchpad.learn.CountAcross
 import com.hadihariri.sketchpad.learn.Distance
+import com.hadihariri.sketchpad.learn.GToB
 import com.hadihariri.sketchpad.learn.FirstInterval
 import com.hadihariri.sketchpad.learn.Tuning
 import com.hadihariri.sketchpad.ui.SketchpadColours
+import com.hadihariri.sketchpad.ui.components.OutlineButton
 import kotlin.math.abs
 
 /*
@@ -32,7 +35,8 @@ val intervalsTitles = listOf(
     "An interval is a distance",
     "The distances that matter",
     "How the strings connect",
-    "The same distance, a shorter reach",
+    "Counting onto the next string",
+    "The one exception: G to B",
     "Stack them, and you have a chord",
 )
 
@@ -43,7 +47,8 @@ fun IntervalsPage(page: Int, player: LessonPlayer, leftHanded: Boolean) {
         1 -> IntervalIsADistance(player, leftHanded)
         2 -> DistancesThatMatter(player, leftHanded)
         3 -> HowStringsConnect(player, leftHanded)
-        4 -> ShorterReach(player, leftHanded)
+        4 -> CountOntoNextString(player, leftHanded)
+        5 -> GToBException(player, leftHanded)
         else -> StackThem(player, leftHanded)
     }
 }
@@ -173,43 +178,63 @@ private fun HowStringsConnect(player: LessonPlayer, leftHanded: Boolean) {
         )
     }
     Body("The same note. So the A string is the E string carrying on, starting where its 5th fret is. Any fret on A is the same note as 5 frets further toward the body on E.")
-    Small("Every pair of neighbouring strings works like this, with one quirk: from G to B it's 4 frets, not 5. It only matters once you cross between those two.")
+    Small("Every pair of neighbouring strings works like this, with one exception, G to B. You'll meet it in two pages.")
 }
 
 @Composable
-private fun ShorterReach(player: LessonPlayer, leftHanded: Boolean) {
+private fun CountOntoNextString(player: LessonPlayer, leftHanded: Boolean) {
     var interval by remember { mutableStateOf(FirstInterval.FIFTH) }
-    val root = 5 // A on the low E
-    val across = if (interval == FirstInterval.FLAT_SEVENTH || interval == FirstInterval.OCTAVE) 2 else 1
-    val otherFret = Tuning.across(LOW_E, root, interval.frets, across)
-    val sameFret = (root + interval.frets).takeIf { it <= 12 }
-    Body("A 5 is 7 frets along the same string. That's a stretch. Step to the next string and it's much closer.")
-    Chips(FirstInterval.entries, interval, { it.label.replace("8", "Octave") }) { interval = it }
+    var stage by remember { mutableStateOf(CountAcross.Stage.COUNT_ALONG) }
+    val root = CountAcross.ROOT_FRET
+    val (string, fret) = CountAcross.landing(interval)
+    Body("You've just seen that the A string starts where the E string's 5th fret is. So stepping up one string covers 5 frets for free.")
+    Body("Pick an interval, then follow the count. The root is A, on the low E string's 5th fret.")
+    Chips(FirstInterval.entries, interval, { if (it == FirstInterval.OCTAVE) "Octave" else it.label }) {
+        interval = it; stage = CountAcross.Stage.COUNT_ALONG
+    }
+    Chips(CountAcross.Stage.entries, stage, { "${it.ordinal + 1}. ${it.title}" }) {
+        stage = it
+        if (it == CountAcross.Stage.WHATS_LEFT) player.sequence(listOf(Tuning.midi(LOW_E, root), Tuning.midi(string, fret)), 600)
+    }
     Panel {
-        val dots = listOfNotNull(
-            labelledDot(LOW_E, root, "R"),
-            sameFret?.let { labelledDot(LOW_E, it, interval.label) },
-            otherFret?.let { labelledDot(across, it, interval.label) },
-        )
-        NeckView(listOf(0, 1, 2), 12, dots, leftHanded,
-            arcs = sameFret?.let { listOf(NeckArc(LOW_E, root, it, "${interval.frets} frets")) }.orEmpty(),
-            links = otherFret?.let { listOf(NeckLink(LOW_E, root, across, it)) }.orEmpty(),
-            onTap = { s, f -> player.note(Tuning.midi(s, f)) })
-        if (otherFret != null) {
-            val move = otherFret - root
-            val where = when {
-                move > 0 -> "$move fret${if (move == 1) "" else "s"} toward the body"
-                move < 0 -> "${-move} fret${if (move == -1) "" else "s"} back toward the nut"
-                else -> "the same fret"
-            }
-            Small("${interval.frets} frets along. Crossing $across string${if (across == 1) "" else "s"} takes off ${5 * across}, so it's ${if (across == 1) "the next string" else "two strings over"}, $where.")
+        val along = root + interval.frets
+        val dots = buildList {
+            add(labelledDot(LOW_E, root, "R"))
+            if (stage != CountAcross.Stage.WHATS_LEFT) add(labelledDot(LOW_E, along, interval.label))
+            if (stage == CountAcross.Stage.CROSS) add(NeckDot(string, root, "", SketchpadColours.faint, SketchpadColours.text, ghost = true))
+            if (stage == CountAcross.Stage.WHATS_LEFT) add(labelledDot(string, fret, interval.label))
         }
+        NeckView(listOf(0, 1, 2), 17, dots, leftHanded,
+            arcs = when (stage) {
+                CountAcross.Stage.COUNT_ALONG -> listOf(NeckArc(LOW_E, root, along, "${interval.frets} frets"))
+                CountAcross.Stage.CROSS -> CountAcross.crossPieces(interval).map { (from, to, label) -> NeckArc(LOW_E, from, to, label) }
+                CountAcross.Stage.WHATS_LEFT -> emptyList()
+            },
+            links = when (stage) {
+                CountAcross.Stage.COUNT_ALONG -> emptyList()
+                CountAcross.Stage.CROSS -> listOf(NeckLink(LOW_E, root, string, root))
+                CountAcross.Stage.WHATS_LEFT -> listOf(NeckLink(LOW_E, root, string, fret))
+            },
+            onTap = { s, f -> player.note(Tuning.midi(s, f)) })
+        Body(
+            when (stage) {
+                CountAcross.Stage.COUNT_ALONG -> CountAcross.countAlong(interval)
+                CountAcross.Stage.CROSS -> CountAcross.cross(interval)
+                CountAcross.Stage.WHATS_LEFT -> CountAcross.whatsLeft(interval)
+            }
+        )
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        PlayButton("Root, then the ${interval.label.replace("8", "octave")}", {
-            player.thenTogether(Tuning.midi(LOW_E, root), Tuning.midi(LOW_E, root + interval.frets))
+        PlayButton("Root, then the ${if (interval == FirstInterval.OCTAVE) "octave" else interval.label}", {
+            player.sequence(listOf(Tuning.midi(LOW_E, root), Tuning.midi(string, fret)), 600)
         }, Modifier.weight(1f), highlighted = true)
+        if (stage != CountAcross.Stage.WHATS_LEFT) {
+            OutlineButton("Next step", { stage = CountAcross.Stage.entries[stage.ordinal + 1].also {
+                if (it == CountAcross.Stage.WHATS_LEFT) player.sequence(listOf(Tuning.midi(LOW_E, root), Tuning.midi(string, fret)), 600)
+            } }, Modifier.weight(1f))
+        }
     }
+    Small("In short, from any root on the low E or A string:")
     Panel {
         KeyLine("5", "Next string, 2 frets toward the body")
         KeyLine("3", "Next string, 1 fret back toward the nut")
@@ -217,6 +242,39 @@ private fun ShorterReach(player: LessonPlayer, leftHanded: Boolean) {
         KeyLine("b7", "Two strings over, same fret")
         KeyLine("8", "Two strings over, 2 frets toward the body", shown = "8")
     }
+}
+
+@Composable
+private fun GToBException(player: LessonPlayer, leftHanded: Boolean) {
+    val g = 3
+    val b = 4
+    Body("Every pair of neighbouring strings is 5 frets apart, except G to B. B starts at the G string's 4th fret.")
+    Panel {
+        NeckView(listOf(g, b), 8, listOf(labelledDot(g, 4, "R", "B"), labelledDot(b, 0, "R", "B")), leftHanded,
+            links = listOf(NeckLink(g, 4, b, 0)),
+            onTap = { s, f -> player.note(Tuning.midi(s, f)) })
+        Small("Tap the G string's 4th fret, then the open B. The same note.")
+    }
+    Body("So a move that crosses from G to B takes off 4, not 5. The note lands one fret further toward the body than the rule of thumb says.")
+    var picked by remember { mutableStateOf(GToB.examples.first()) }
+    Small("The same interval, a 5 above A, on either side of the exception:")
+    Chips(GToB.examples, picked, { it.name }) {
+        picked = it
+        player.sequence(listOf(Tuning.midi(it.rootString, it.rootFret), Tuning.midi(it.fiveString, it.fiveFret)), 600)
+    }
+    Panel {
+        NeckView(listOf(2, 3, 4), 12,
+            listOf(labelledDot(picked.rootString, picked.rootFret, "R"), labelledDot(picked.fiveString, picked.fiveFret, "5")), leftHanded,
+            links = listOf(NeckLink(picked.rootString, picked.rootFret, picked.fiveString, picked.fiveFret)),
+            onTap = { s, f -> player.note(Tuning.midi(s, f)) })
+        Body(picked.text)
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        PlayButton("Play both", {
+            player.sequence(GToB.examples.flatMap { listOf(Tuning.midi(it.rootString, it.rootFret), Tuning.midi(it.fiveString, it.fiveFret)) }, 600)
+        }, Modifier.weight(1f), highlighted = true)
+    }
+    Small("Both sound like a 5. B to the high E is a normal 5 frets again: only the G to B gap is different, and any move that passes over it picks up the extra fret.")
 }
 
 /** Building A major from the root, one interval move at a time: (string, fret, label, how you got there). */
