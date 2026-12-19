@@ -1,4 +1,4 @@
-rootProject.name = "song-sketchpad"
+rootProject.name = "pick-and-pen"
 
 pluginManagement {
     repositories {

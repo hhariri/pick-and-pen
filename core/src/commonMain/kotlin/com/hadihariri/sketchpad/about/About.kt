@@ -12,8 +12,8 @@ object About {
 
     const val SOURCE_TITLE = "Source code"
     const val SOURCE_TEXT = "Pick & Pen is open source under the Apache License 2.0."
-    const val SOURCE_URL = "https://github.com/hhariri/song-sketchpad"
-    const val SOURCE_LINK = "github.com/hhariri/song-sketchpad"
+    const val SOURCE_URL = "https://github.com/hhariri/pick-and-pen"
+    const val SOURCE_LINK = "github.com/hhariri/pick-and-pen"
 
     const val CREDITS_TITLE = "Credits"
 
