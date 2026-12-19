@@ -98,7 +98,7 @@ On your own iPhone:
 
 With a free account the app stops opening after 7 days; press ▶ again to reinstall.
 
-The iPhone app is native SwiftUI (`iosApp/iosApp/`), with the same Stage look, Home, lessons and Compose steps. Everything below the screens comes from Kotlin: Xcode's "Compile Kotlin" build phase builds the `core` module into `SketchpadCore.framework`, and Swift uses it with `import SketchpadCore`. The same phase copies the guitar samples and the font into the app. Each SwiftUI screen has an Xcode preview (the canvas on the right, **Editor > Canvas**).
+The iPhone app is native SwiftUI (`iosApp/iosApp/`), with the same Stage look, Home, lessons and Compose steps. Everything below the screens comes from Kotlin: Xcode's "Compile Kotlin" build phase builds the `core` module into `PickAndPenCore.framework`, and Swift uses it with `import PickAndPenCore`. The same phase copies the guitar samples and the font into the app. Each SwiftUI screen has an Xcode preview (the canvas on the right, **Editor > Canvas**).
 
 ### Previews
 
@@ -141,7 +141,7 @@ core/src/commonMain/.../
   storage/         AppStorage: one DataStore holding settings and the current song (as JSON)
   settings/        Settings (handedness, guitar sound) and SettingsViewModel
   flow/            FlowViewModel: the guided flow's state (which step, the song so far) and every action on it
-core/src/iosMain/.../ios/   What Swift talks to: SketchpadApp (state, sound, settings, lessons done), Music (questions Compose asks) and Learning (questions the lessons ask)
+core/src/iosMain/.../ios/   What Swift talks to: PickAndPenApp (state, sound, settings, lessons done), Music (questions Compose asks) and Learning (questions the lessons ask)
 core/src/{androidMain,iosMain,jvmMain,wasmJsMain}/   The audio player for each platform
 core/src/commonTest/      Tests for theory, rhythm, audio maths, MIDI, the flow view model
 core/src/jvmTest/         Tests that touch files (settings, the saved song)

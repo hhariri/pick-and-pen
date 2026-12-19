@@ -1,5 +1,5 @@
 import SwiftUI
-import SketchpadCore
+import PickAndPenCore
 
 // The Bars and beats lesson, matching BarsLesson.kt in the Compose app: the pulse, bars, a chord per
 // bar, how long a song is, and counting in three. Everything is heard against a click you start and stop.

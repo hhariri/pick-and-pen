@@ -1,5 +1,5 @@
 import SwiftUI
-import SketchpadCore
+import PickAndPenCore
 
 /// A lesson: a few pages you move through at your own pace. Close and progress on top, the page in the
 /// middle, Back and Next at the bottom. Next is always available: nothing has to be "passed".

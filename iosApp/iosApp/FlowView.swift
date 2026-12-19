@@ -1,5 +1,5 @@
 import SwiftUI
-import SketchpadCore
+import PickAndPenCore
 
 /// The guided flow: one template for every step (header, progress bars, title, Back and Next),
 /// with the current step's own content in the middle.

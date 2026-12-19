@@ -1,5 +1,5 @@
 import SwiftUI
-import SketchpadCore
+import PickAndPenCore
 
 /// "Why does this work?": the circle of fifths focused on your song. Your key is in the middle,
 /// the chords you use are ringed, and each one gets a sentence on the job it does.

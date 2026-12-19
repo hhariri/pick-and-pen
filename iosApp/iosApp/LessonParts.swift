@@ -1,5 +1,5 @@
 import SwiftUI
-import SketchpadCore
+import PickAndPenCore
 
 // Small pieces the lesson pages share, matching ui/learn/LessonParts.kt in the Compose app.
 

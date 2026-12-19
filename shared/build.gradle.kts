@@ -10,7 +10,7 @@ plugins {
 
 kotlin {
     android {
-        namespace = "com.hadihariri.sketchpad.shared"
+        namespace = "com.hadihariri.pickandpen.shared"
         compileSdk {
             version = release(libs.versions.android.compileSdk.get().toInt()) {
                 minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
@@ -27,9 +27,9 @@ kotlin {
     // Web: Kotlin compiled to WebAssembly, with the same Compose UI drawn on a canvas.
     @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
     wasmJs {
-        outputModuleName = "songsketchpad"
+        outputModuleName = "pickandpen"
         browser {
-            commonWebpackConfig { outputFileName = "songsketchpad.js" }
+            commonWebpackConfig { outputFileName = "pickandpen.js" }
             // Our tests run on the JVM; skip browser tests (and the Karma/Chrome setup they'd need).
             testTask { enabled = false }
         }
@@ -77,11 +77,11 @@ dependencies {
 
 compose.resources {
     // Where the generated `Res` class (our door to files in composeResources) lives.
-    packageOfResClass = "com.hadihariri.sketchpad.resources"
+    packageOfResClass = "com.hadihariri.pickandpen.resources"
 }
 
 compose.desktop {
     application {
-        mainClass = "com.hadihariri.sketchpad.MainKt"
+        mainClass = "com.hadihariri.pickandpen.MainKt"
     }
 }

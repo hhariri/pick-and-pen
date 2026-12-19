@@ -1,5 +1,5 @@
 import SwiftUI
-import SketchpadCore
+import PickAndPenCore
 
 /// The whole circle of fifths, free to explore: tap any key to see and hear its chords.
 /// The song-focused version is WhyView; this one is reached from its "Explore every key" button.

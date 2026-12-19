@@ -1,5 +1,5 @@
 import SwiftUI
-import SketchpadCore
+import PickAndPenCore
 
 /// Settings, as a native iOS form. Each setting is its own section, so adding one later
 /// means adding one more section here (and a field in the Kotlin Settings class).

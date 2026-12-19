@@ -1,5 +1,5 @@
 import SwiftUI
-import SketchpadCore
+import PickAndPenCore
 
 /// Step 4: strum or fingerpick, then a pattern. Each pattern is drawn the way a guitar teacher would
 /// write it: arrows for strums, a mini tab for picking. Tap one to hear your verse played with it.

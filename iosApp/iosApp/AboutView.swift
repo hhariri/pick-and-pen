@@ -1,5 +1,5 @@
 import SwiftUI
-import SketchpadCore
+import PickAndPenCore
 
 /// About, matching AboutScreen.kt in the Compose app: what the app is, where the source lives, and
 /// the credits and licences. Opened from Settings.

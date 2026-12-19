@@ -1,5 +1,5 @@
 import SwiftUI
-import SketchpadCore
+import PickAndPenCore
 
 // The Intervals lesson, one view per page, matching IntervalsLesson.kt in the Compose app.
 // Nothing here is marked right or wrong: every page is something to tap, hear and look at.

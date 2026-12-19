@@ -1,5 +1,5 @@
 import SwiftUI
-import SketchpadCore
+import PickAndPenCore
 
 // The Keys lesson, matching KeysLesson.kt in the Compose app: the 12 notes, how a key picks 7 of
 // them, the chords that come out, what the numbers mean, and the same pattern from another root.

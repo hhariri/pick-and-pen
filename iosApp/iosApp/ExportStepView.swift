@@ -1,6 +1,6 @@
 import SwiftUI
 import UIKit
-import SketchpadCore
+import PickAndPenCore
 
 /// Step 6: save the song as a MIDI file and take it into GarageBand.
 /// The file is built by the shared Kotlin code (MidiWriter). Handing it over is iOS's job:

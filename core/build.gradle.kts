@@ -8,7 +8,7 @@ plugins {
 
 kotlin {
     android {
-        namespace = "com.hadihariri.sketchpad.core"
+        namespace = "com.hadihariri.pickandpen.core"
         compileSdk {
             version = release(libs.versions.android.compileSdk.get().toInt()) {
                 minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
@@ -28,11 +28,11 @@ kotlin {
     }
 
     // iOS: a real iPhone (arm64) and the simulator on an Apple-silicon Mac.
-    // Each one is packaged as a framework called "SketchpadCore" that the Xcode project (iosApp/) links,
-    // and that Swift imports with `import SketchpadCore`.
+    // Each one is packaged as a framework called "PickAndPenCore" that the Xcode project (iosApp/) links,
+    // and that Swift imports with `import PickAndPenCore`.
     listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
         target.binaries.framework {
-            baseName = "SketchpadCore"
+            baseName = "PickAndPenCore"
             isStatic = true
         }
     }

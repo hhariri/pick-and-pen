@@ -1,5 +1,5 @@
 import SwiftUI
-import SketchpadCore
+import PickAndPenCore
 
 /// Step 1: four feel tiles, then the key and tempo you're starting from.
 struct FeelStepView: View {

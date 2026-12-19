@@ -1,5 +1,5 @@
 import SwiftUI
-import SketchpadCore
+import PickAndPenCore
 
 // The Chords lesson, matching ChordsLesson.kt in the Compose app. It builds on Intervals: a chord is a
 // root plus a few intervals stacked on it, and every dot on a chart is labelled with its job.

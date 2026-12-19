@@ -1,5 +1,5 @@
 import SwiftUI
-import SketchpadCore
+import PickAndPenCore
 
 /// A chord chart, the way chord books draw them: strings run top to bottom, the nut is the thick bar
 /// at the top, and dots show where fingers go. Above the nut, a ring is an open string and × a muted one.

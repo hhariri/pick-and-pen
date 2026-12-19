@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 import CoreText
-import SketchpadCore
+import PickAndPenCore
 
 /// The "Stage" look, the same one the Compose apps use: a deep navy-to-purple backdrop,
 /// frosted glass panels, and a bold gradient per feel. Every colour lives here.

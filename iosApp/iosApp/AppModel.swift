@@ -1,6 +1,6 @@
 import SwiftUI
 import Combine
-import SketchpadCore
+import PickAndPenCore
 
 /// The bridge between the shared Kotlin code and SwiftUI.
 ///
@@ -12,7 +12,7 @@ import SketchpadCore
 /// `model.flow.chooseFeel(feel: .sad)`. Kotlin updates its state, the watch below fires,
 /// and the screen follows. The same one-way loop (event in, state out) as the Compose app.
 final class AppModel: ObservableObject {
-    private let app = SketchpadApp()
+    private let app = PickAndPenApp()
 
     /// The flow's view model: call its functions to change the song.
     var flow: FlowViewModel { app.flow }
@@ -21,7 +21,7 @@ final class AppModel: ObservableObject {
     var sound: ChordSound { app.sound }
 
     @Published private(set) var state: FlowState
-    @Published private(set) var settings: SketchpadCore.Settings
+    @Published private(set) var settings: PickAndPenCore.Settings
     /// What's looping, or nil when nothing is.
     @Published private(set) var loop: LoopInfo?
     /// The bar that's sounding right now (counting from 0), while something loops.
@@ -29,7 +29,7 @@ final class AppModel: ObservableObject {
     /// True in the last beat of each bar, when the Play step shows the next chord's notes.
     @Published private(set) var inLastBeat = false
     /// Which lessons you've finished and the page you were on in each. Home uses it for "Continue".
-    @Published private(set) var progress = SketchpadCore.Progress(done: [], pages: [:])
+    @Published private(set) var progress = PickAndPenCore.Progress(done: [], pages: [:])
 
     private var watches: [Watching] = []
     private var ticker: AnyCancellable?

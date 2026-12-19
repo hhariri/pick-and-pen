@@ -1,5 +1,5 @@
 import SwiftUI
-import SketchpadCore
+import PickAndPenCore
 
 /// Screens you can open on top of Home.
 enum Route: Hashable {

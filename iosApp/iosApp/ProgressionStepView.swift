@@ -1,5 +1,5 @@
 import SwiftUI
-import SketchpadCore
+import PickAndPenCore
 
 /// Step 2: starter progressions for the chosen feel. Tap one to pick it and hear it loop;
 /// the chord that's sounding lights up as it plays.

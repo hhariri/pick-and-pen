@@ -1,5 +1,5 @@
 import SwiftUI
-import SketchpadCore
+import PickAndPenCore
 
 // Small building blocks every screen shares. Change one here and the whole app follows.
 

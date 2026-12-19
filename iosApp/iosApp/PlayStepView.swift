@@ -1,5 +1,5 @@
 import SwiftUI
-import SketchpadCore
+import PickAndPenCore
 
 /// Step 5: loop the whole song and show where the good notes are on the neck.
 ///

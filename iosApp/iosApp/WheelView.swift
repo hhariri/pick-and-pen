@@ -1,5 +1,5 @@
 import SwiftUI
-import SketchpadCore
+import PickAndPenCore
 
 /// The circle of fifths, drawn by hand on a Canvas.
 ///

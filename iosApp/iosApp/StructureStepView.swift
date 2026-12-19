@@ -1,5 +1,5 @@
 import SwiftUI
-import SketchpadCore
+import PickAndPenCore
 
 /// Step 3: pick chorus chords (suggested to contrast with your verse), then lay the song out.
 struct StructureStepView: View {
