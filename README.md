@@ -173,20 +173,6 @@ iosApp/iosApp/
 gradle/libs.versions.toml Every library and plugin version in one place
 ```
 
-## Milestones
-
-1. ✅ Guided shell, pick a feel (key and tempo), settings with left/right-handed
-2. ✅ Pick a progression: starters for your feel, each with why it works, looping playback
-3. ✅ Build the song: chorus suggestions that contrast with the verse, reorder sections with arrows or a drag handle, saved between runs
-4. ✅ Pick a rhythm: strum or fingerpick first, then a pattern that plays your whole song
-5. ✅ Play over it: pentatonic, blues or full scale on a left- or right-handed fretboard, chord tones ringed as the song loops, tap a note to hear it
-6. ✅ Take it away: save the song as a MIDI file and open it in GarageBand
-7. ✅ Why does this work? The circle of fifths focused on your song, each chord explained
-8. ✅ iOS, as a native SwiftUI app on the shared Kotlin core
-9. ✅ Web, through Kotlin/Wasm
-
-Along the way: three guitar sounds to choose from, human-feeling strums (timing, dynamics, brightness) and a small-room reverb.
-
 ## How it was built
 
 I wrote this app with [Claude Code](https://claude.com/claude-code). I made the product calls (who it's for, the flow, what each step does, how it should look and sound) and reviewed and tweaked the code. Claude wrote most of it. The commit history credits both of us.

@@ -18,8 +18,7 @@ import kotlinx.browser.document
 fun main() {
     unlockAudioOnFirstTouch()
     val dataStore = PreferenceDataStoreFactory.create(
-        // Keeps its old name on purpose, so what the browser saved before the rename is still found.
-        storage = WebLocalStorage(PreferencesSerializer, "song-sketchpad"),
+        storage = WebLocalStorage(PreferencesSerializer, "pick-and-pen"),
     )
     ComposeViewport(document.body!!) {
         App(AppStorage(dataStore))
