@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -41,7 +42,7 @@ import com.hadihariri.sketchpad.ui.components.SimpleScreen
  * Settings. Each setting is its own glass panel, so adding one later means adding one more panel here.
  */
 @Composable
-fun SettingsScreen(viewModel: SettingsViewModel, sound: Sound, onBack: () -> Unit) {
+fun SettingsScreen(viewModel: SettingsViewModel, sound: Sound, onBack: () -> Unit, onAbout: () -> Unit = {}) {
     // collectAsStateWithLifecycle: read the StateFlow as Compose state, and stop when the app is in the background.
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     SettingsContent(
@@ -51,6 +52,7 @@ fun SettingsScreen(viewModel: SettingsViewModel, sound: Sound, onBack: () -> Uni
         onPlaybackSpeed = viewModel::setPlaybackSpeed,
         onHear = { sound.play(Key.minor("A").diatonicChords().first().chord) },
         onBack = onBack,
+        onAbout = onAbout,
     )
 }
 
@@ -66,6 +68,7 @@ fun SettingsContent(
     onPlaybackSpeed: (PlaybackSpeed) -> Unit,
     onHear: () -> Unit,
     onBack: () -> Unit,
+    onAbout: () -> Unit = {},
 ) {
     SimpleScreen(title = "Settings", onBack = onBack) {
         GlassPanel {
@@ -128,6 +131,18 @@ fun SettingsContent(
             )
             Spacer(Modifier.height(12.dp))
             Text(settings.playbackSpeed.description, style = MaterialTheme.typography.bodyMedium, color = SketchpadColours.text)
+        }
+        Spacer(Modifier.height(14.dp))
+        GlassPanel {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    SectionLabel("About")
+                    Spacer(Modifier.height(6.dp))
+                    Text("Version, source code, credits and licences.", style = MaterialTheme.typography.bodyMedium, color = SketchpadColours.subtleText)
+                }
+                Spacer(Modifier.width(10.dp))
+                PillButton("Open", onClick = onAbout)
+            }
         }
     }
 }

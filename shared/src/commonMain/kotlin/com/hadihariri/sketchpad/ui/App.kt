@@ -27,6 +27,7 @@ import com.hadihariri.sketchpad.ui.circle.WhyScreen
 import com.hadihariri.sketchpad.ui.flow.FlowScreen
 import com.hadihariri.sketchpad.flow.FlowViewModel
 import com.hadihariri.sketchpad.ui.settings.SettingsScreen
+import com.hadihariri.sketchpad.ui.settings.AboutScreen
 import com.hadihariri.sketchpad.settings.SettingsViewModel
 import com.hadihariri.sketchpad.ui.learn.KEYS_NUMBERS_PAGE
 import kotlinx.serialization.Serializable
@@ -38,6 +39,7 @@ import kotlinx.serialization.Serializable
 @Serializable data class LessonRoute(val lessonId: String, val page: Int? = null)
 @Serializable object FlowRoute
 @Serializable object SettingsRoute
+@Serializable object AboutRoute
 @Serializable object WhyRoute
 @Serializable object CircleRoute
 
@@ -113,7 +115,11 @@ fun App(storage: AppStorage) {
                     viewModel = viewModel { SettingsViewModel(storage.settings) },
                     sound = sound,
                     onBack = { navController.popBackStack() },
+                    onAbout = { navController.navigate(AboutRoute) },
                 )
+            }
+            composable<AboutRoute> {
+                AboutScreen(onBack = { navController.popBackStack() })
             }
             composable<WhyRoute> {
                 val state by flowViewModel.state.collectAsStateWithLifecycle()

@@ -34,6 +34,7 @@
 		19BC0995ACC2ACCD14E8D5AE /* ChordsPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 981B84990BF6E66C6D1876CB /* ChordsPages.swift */; };
 		A7C3E91F4B2D6058E1F0A001 /* KeysPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C3E91F4B2D6058E1F0A002 /* KeysPages.swift */; };
 		B8D4FA204C3E7169F2A1B001 /* BarsPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8D4FA204C3E7169F2A1B002 /* BarsPages.swift */; };
+		C9E50B315D4F827A03B2C001 /* AboutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E50B315D4F827A03B2C002 /* AboutView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -67,6 +68,7 @@
 		981B84990BF6E66C6D1876CB /* ChordsPages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChordsPages.swift; sourceTree = "<group>"; };
 		A7C3E91F4B2D6058E1F0A002 /* KeysPages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeysPages.swift; sourceTree = "<group>"; };
 		B8D4FA204C3E7169F2A1B002 /* BarsPages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BarsPages.swift; sourceTree = "<group>"; };
+		C9E50B315D4F827A03B2C002 /* AboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -141,6 +143,7 @@
 				981B84990BF6E66C6D1876CB /* ChordsPages.swift */,
 				A7C3E91F4B2D6058E1F0A002 /* KeysPages.swift */,
 				B8D4FA204C3E7169F2A1B002 /* BarsPages.swift */,
+				C9E50B315D4F827A03B2C002 /* AboutView.swift */,
 				7555FF8C242A565B00829871 /* Info.plist */,
 				2152FB032600AC8F00CF470E /* iOSApp.swift */,
 				058557D7273AAEEB004C7B11 /* Preview Content */,
@@ -273,6 +276,7 @@
 				19BC0995ACC2ACCD14E8D5AE /* ChordsPages.swift in Sources */,
 				A7C3E91F4B2D6058E1F0A001 /* KeysPages.swift in Sources */,
 				B8D4FA204C3E7169F2A1B001 /* BarsPages.swift in Sources */,
+				C9E50B315D4F827A03B2C001 /* AboutView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

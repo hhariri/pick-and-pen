@@ -61,6 +61,13 @@ struct SettingsView: View {
             } footer: {
                 Text("How quickly chords and notes follow each other in the lessons and in the chord previews. Your song's own tempo stays as you set it.")
             }
+
+            SwiftUI.Section {
+                NavigationLink("About") { AboutView() }
+                    .listRowBackground(Stage.glass)
+            } footer: {
+                Text("Version, source code, credits and licences.")
+            }
         }
         .scrollContentBackground(.hidden)
         .stageBackground()
