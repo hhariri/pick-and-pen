@@ -38,11 +38,15 @@ object Distance {
  * The descriptions are how most people hear them, never a right answer.
  */
 enum class FirstInterval(val frets: Int, val label: String, val title: String, val sound: String) {
-    THIRD(4, "3", "3 · 4 frets", "Bright and settled. It's what makes a chord major."),
-    FLAT_THIRD(3, "b3", "b3 · 3 frets", "Darker, a bit sad. One fret lower than the 3, and it makes a chord minor."),
-    FIFTH(7, "5", "5 · 7 frets", "Solid and open. It goes with almost anything, which is why power chords are just a root and a 5."),
-    FLAT_SEVENTH(10, "b7", "b7 · 10 frets", "Bluesy. It leans, as if it wants to move somewhere."),
-    OCTAVE(12, "8", "Octave · 12", "The same note, higher. So close it's almost one sound."),
+    THIRD(4, "3", "Major third", "Bright and settled. It's what makes a chord major."),
+    FLAT_THIRD(3, "b3", "Minor third", "Darker, a bit sad. One fret lower than the 3, and it makes a chord minor."),
+    FIFTH(7, "5", "Perfect fifth", "Solid and open. It goes with almost anything, which is why power chords are just a root and a 5."),
+    FLAT_SEVENTH(10, "b7", "Minor seventh", "Bluesy. It leans, as if it wants to move somewhere."),
+    OCTAVE(12, "8", "Octave", "The same note, higher. So close it's almost one sound."),
+    ;
+
+    /** "b3 · 3 frets above the root", so it's clear what the frets count from. */
+    val aboveRoot: String get() = "$label · $frets frets above the root"
 }
 
 /**

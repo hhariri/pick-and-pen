@@ -18,6 +18,9 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.hadihariri.sketchpad.learn.CountAcross
 import com.hadihariri.sketchpad.learn.Distance
+import com.hadihariri.sketchpad.ui.components.SectionLabel
+import com.hadihariri.sketchpad.learn.IntervalSongs
+import androidx.compose.foundation.layout.fillMaxWidth
 import com.hadihariri.sketchpad.learn.GToB
 import com.hadihariri.sketchpad.learn.FirstInterval
 import com.hadihariri.sketchpad.learn.Tuning
@@ -34,6 +37,7 @@ val intervalsTitles = listOf(
     "One fret is one step",
     "An interval is a distance",
     "The distances that matter",
+    "Intervals go both ways",
     "How the strings connect",
     "Counting onto the next string",
     "The one exception: G to B",
@@ -46,9 +50,10 @@ fun IntervalsPage(page: Int, player: LessonPlayer, leftHanded: Boolean) {
         0 -> OneFretOneStep(player, leftHanded)
         1 -> IntervalIsADistance(player, leftHanded)
         2 -> DistancesThatMatter(player, leftHanded)
-        3 -> HowStringsConnect(player, leftHanded)
-        4 -> CountOntoNextString(player, leftHanded)
-        5 -> GToBException(player, leftHanded)
+        3 -> BothWays(player, leftHanded)
+        4 -> HowStringsConnect(player, leftHanded)
+        5 -> CountOntoNextString(player, leftHanded)
+        6 -> GToBException(player, leftHanded)
         else -> StackThem(player, leftHanded)
     }
 }
@@ -104,15 +109,19 @@ private fun IntervalIsADistance(player: LessonPlayer, leftHanded: Boolean) {
         )
     }
     Panel {
-        Text(if (distance == 0) "Same fret" else "${abs(distance)} fret${if (abs(distance) == 1) "" else "s"}", style = MaterialTheme.typography.displaySmall, color = SketchpadColours.text)
-        val from = Distance.noteName(Tuning.midi(LOW_E, low)); val to = Distance.noteName(Tuning.midi(LOW_E, high))
-        Body(if (distance == 0) "Both notes are the same." else "From $from up to $to. That distance is ${Distance.name(abs(distance))}, written ${Distance.label(abs(distance))}.")
+        Text(IntervalSongs.heading(distance), style = MaterialTheme.typography.displaySmall, color = SketchpadColours.text)
+        if (distance != 0) Small(IntervalSongs.detail(abs(distance)))
+        val from = Distance.noteName(Tuning.midi(LOW_E, root)); val to = Distance.noteName(Tuning.midi(LOW_E, other))
+        Body(if (distance == 0) "Both notes are the same." else "From $from ${if (distance < 0) "down" else "up"} to $to.")
+        IntervalSongs.soundsLike(abs(distance), down = distance < 0)?.let { Body(it) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PlayButton("One, then the other", { player.sequence(listOf(Tuning.midi(LOW_E, low), Tuning.midi(LOW_E, high)), 600) }, Modifier.weight(1f), highlighted = true)
+            // The root first, so a note below it is heard as a jump down.
+            PlayButton("One, then the other", { player.sequence(listOf(Tuning.midi(LOW_E, root), Tuning.midi(LOW_E, other)), 600) }, Modifier.weight(1f), highlighted = true)
             PlayButton("Together", { player.together(listOf(Tuning.midi(LOW_E, low), Tuning.midi(LOW_E, high))) }, Modifier.weight(1f))
         }
     }
     Body("Now move the root and keep the same gap. Different notes, the same sound. An interval is the distance, wherever you play it.")
+    Small(IntervalSongs.LABELS)
 }
 
 @Composable
@@ -140,6 +149,7 @@ private fun DistancesThatMatter(player: LessonPlayer, leftHanded: Boolean) {
     }
     Panel {
         Heading(interval.title)
+        Small(interval.aboveRoot)
         Body(interval.sound)
         if (interval == FirstInterval.THIRD || interval == FirstInterval.FLAT_THIRD) {
             Small("The dashed ring is where the ${if (interval == FirstInterval.THIRD) "b3" else "3"} would be, one fret away. Flip between them and listen.")
@@ -150,6 +160,41 @@ private fun DistancesThatMatter(player: LessonPlayer, leftHanded: Boolean) {
         }
     }
     Small("Your words for the sound are as good as ours. There's no right answer here, only what you hear.")
+}
+
+/** The same distance up and down from the same note, E: one name, two sounds, two songs. */
+@Composable
+private fun BothWays(player: LessonPlayer, leftHanded: Boolean) {
+    var frets by remember { mutableIntStateOf(3) }
+    val e = Tuning.midi(LOW_E, 0)
+    Body(IntervalSongs.BOTH_WAYS)
+    Chips(IntervalSongs.distances, frets, { IntervalSongs.title(it) }) {
+        frets = it
+        player.sequence(listOf(e, e + it), 600)
+    }
+    val label = Distance.label(frets)
+    Panel {
+        SectionLabel(IntervalSongs.UP_FROM_E)
+        NeckView(
+            listOf(LOW_E), 12,
+            listOf(labelledDot(LOW_E, 0, "R", "E"), labelledDot(LOW_E, frets, label, Distance.noteName(e + frets))),
+            leftHanded,
+            arcs = listOf(NeckArc(LOW_E, 0, frets, "$frets frets")),
+        )
+        IntervalSongs.soundsLike(frets, down = false)?.let { Body(it) }
+        PlayButton("E, then up ${Distance.name(frets)}", { player.sequence(listOf(e, e + frets), 600) }, Modifier.fillMaxWidth(), highlighted = true)
+    }
+    Panel {
+        SectionLabel(IntervalSongs.DOWN_FROM_E)
+        NeckView(
+            listOf(LOW_E), 12,
+            listOf(labelledDot(LOW_E, 12, "R", "E"), labelledDot(LOW_E, 12 - frets, label, Distance.noteName(e + 12 - frets))),
+            leftHanded,
+            arcs = listOf(NeckArc(LOW_E, 12 - frets, 12, "$frets frets")),
+        )
+        IntervalSongs.soundsLike(frets, down = true)?.let { Body(it) }
+        PlayButton("E, then down ${Distance.name(frets)}", { player.sequence(listOf(e + 12, e + 12 - frets), 600) }, Modifier.fillMaxWidth())
+    }
 }
 
 @Composable

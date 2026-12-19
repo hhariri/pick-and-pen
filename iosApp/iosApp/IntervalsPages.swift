@@ -8,6 +8,7 @@ let intervalsTitles = [
     "One fret is one step",
     "An interval is a distance",
     "The distances that matter",
+    "Intervals go both ways",
     "How the strings connect",
     "Counting onto the next string",
     "The one exception: G to B",
@@ -24,15 +25,17 @@ struct IntervalsPage: View {
         case 0: OneFretOneStep(player: player, leftHanded: leftHanded)
         case 1: IntervalIsADistance(player: player, leftHanded: leftHanded)
         case 2: DistancesThatMatter(player: player, leftHanded: leftHanded)
-        case 3: HowStringsConnect(player: player, leftHanded: leftHanded)
-        case 4: CountOntoNextString(player: player, leftHanded: leftHanded)
-        case 5: GToBException(player: player, leftHanded: leftHanded)
+        case 3: BothWays(player: player, leftHanded: leftHanded)
+        case 4: HowStringsConnect(player: player, leftHanded: leftHanded)
+        case 5: CountOntoNextString(player: player, leftHanded: leftHanded)
+        case 6: GToBException(player: player, leftHanded: leftHanded)
         default: StackThem(player: player, leftHanded: leftHanded)
         }
     }
 }
 
 private let lowE = 0
+private let songs = IntervalSongs.shared
 
 private struct OneFretOneStep: View {
     let player: LessonPlayer
@@ -91,17 +94,20 @@ private struct IntervalIsADistance: View {
             }
         }
         LessonPanel {
-            Text(distance == 0 ? "Same fret" : "\(gap) fret\(gap == 1 ? "" : "s")").font(AppFont.display).foregroundStyle(Stage.text)
-            let from = noteName(midiAt(lowE, low))
-            let to = noteName(midiAt(lowE, high))
-            BodyText(distance == 0 ? "Both notes are the same."
-                     : "From \(from) up to \(to). That distance is \(learning.distanceName(frets: Int32(gap))), written \(distanceLabel(gap)).")
+            Text(songs.heading(distance: Int32(distance))).font(AppFont.display).foregroundStyle(Stage.text)
+            if distance != 0 { SmallText(songs.detail(frets: Int32(gap))) }
+            let from = noteName(midiAt(lowE, root))
+            let to = noteName(midiAt(lowE, other))
+            BodyText(distance == 0 ? "Both notes are the same." : "From \(from) \(distance < 0 ? "down" : "up") to \(to).")
+            if let like = songs.soundsLike(frets: Int32(gap), down: distance < 0) { BodyText(like) }
             HStack(spacing: 8) {
-                PlayButton("One, then the other", highlighted: true) { player.sequence([midiAt(lowE, low), midiAt(lowE, high)], gap: 0.6) }
+                // The root first, so a note below it is heard as a jump down.
+                PlayButton("One, then the other", highlighted: true) { player.sequence([midiAt(lowE, root), midiAt(lowE, other)], gap: 0.6) }
                 PlayButton("Together") { player.together([midiAt(lowE, low), midiAt(lowE, high)]) }
             }
         }
         BodyText("Now move the root and keep the same gap. Different notes, the same sound. An interval is the distance, wherever you play it.")
+        SmallText(songs.LABELS)
     }
 }
 
@@ -133,6 +139,7 @@ private struct DistancesThatMatter: View {
         }
         LessonPanel {
             HeadingText(interval.title)
+            SmallText(interval.aboveRoot)
             BodyText(interval.sound)
             if isThird || isFlatThird {
                 SmallText("The dashed ring is where the \(isThird ? "b3" : "3") would be, one fret away. Flip between them and listen.")
@@ -143,6 +150,41 @@ private struct DistancesThatMatter: View {
             }
         }
         SmallText("Your words for the sound are as good as ours. There's no right answer here, only what you hear.")
+    }
+}
+
+/// The same distance up and down from the same note, E: one name, two sounds, two songs.
+private struct BothWays: View {
+    let player: LessonPlayer
+    let leftHanded: Bool
+    @State private var frets = 3
+
+    var body: some View {
+        let e = midiAt(lowE, 0)
+        let label = distanceLabel(frets)
+        BodyText(songs.BOTH_WAYS)
+        Chips(options: songs.distances.map { Int(truncating: $0) }, selected: frets, label: { songs.title(frets: Int32($0)) }) {
+            frets = $0
+            player.sequence([e, e + $0], gap: 0.6)
+        }
+        LessonPanel {
+            SectionLabel(songs.UP_FROM_E)
+            NeckView(strings: [lowE], frets: 12,
+                     dots: [labelledDot(lowE, 0, "R", shown: "E"), labelledDot(lowE, frets, label, shown: noteName(e + frets))],
+                     leftHanded: leftHanded,
+                     arcs: [NeckArc(string: lowE, from: 0, to: frets, label: "\(frets) frets")])
+            if let like = songs.soundsLike(frets: Int32(frets), down: false) { BodyText(like) }
+            PlayButton("E, then up \(learning.distanceName(frets: Int32(frets)))", highlighted: true) { player.sequence([e, e + frets], gap: 0.6) }
+        }
+        LessonPanel {
+            SectionLabel(songs.DOWN_FROM_E)
+            NeckView(strings: [lowE], frets: 12,
+                     dots: [labelledDot(lowE, 12, "R", shown: "E"), labelledDot(lowE, 12 - frets, label, shown: noteName(e + 12 - frets))],
+                     leftHanded: leftHanded,
+                     arcs: [NeckArc(string: lowE, from: 12 - frets, to: 12, label: "\(frets) frets")])
+            if let like = songs.soundsLike(frets: Int32(frets), down: true) { BodyText(like) }
+            PlayButton("E, then down \(learning.distanceName(frets: Int32(frets)))") { player.sequence([e + 12, e + 12 - frets], gap: 0.6) }
+        }
     }
 }
 

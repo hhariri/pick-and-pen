@@ -120,7 +120,7 @@ struct LessonView_Previews: PreviewProvider {
 
     static var previews: some View {
         Group {
-            ForEach(0..<6) { preview("intervals", $0) }
+            ForEach(0..<8) { preview("intervals", $0) }
             ForEach(0..<6) { preview("chords", $0) }
         }
         .environmentObject(AppModel.preview)
