@@ -40,7 +40,8 @@ struct HomeView: View {
                               status: SketchpadCore.Progress.companion.COMPOSE_STATUS) { open(.compose) }
                 )
                 skillRow(
-                    SkillCard(symbol: "metronome", title: "Rhythm", blurb: "Strum and fingerpick patterns", colour: Stage.flatThird),
+                    SkillCard(symbol: "metronome", title: "Rhythm", blurb: lessons[3].subtitle, colour: Stage.flatThird,
+                              status: progress.status(lesson: lessons[3]), done: progress.isDone(lesson: lessons[3])) { open(.lesson(lessons[3].id)) },
                     SkillCard(symbol: "chart.bar", title: "Scales", blurb: "Where the good notes live", colour: Stage.third)
                 )
                 HStack(alignment: .top, spacing: 10) {

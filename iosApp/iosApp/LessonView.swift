@@ -33,6 +33,7 @@ struct LessonView: View {
         switch lesson.id {
         case "intervals": return intervalsTitles
         case "keys": return keysTitles
+        case "bars": return barsTitles
         default: return chordsTitles
         }
     }
@@ -51,6 +52,7 @@ struct LessonView: View {
                     switch lesson.id {
                     case "intervals": IntervalsPage(page: page, player: player, leftHanded: leftHanded)
                     case "keys": KeysPage(page: page, player: player, leftHanded: leftHanded)
+                    case "bars": BarsPage(page: page, player: player)
                     default: ChordsPage(page: page, player: player, leftHanded: leftHanded, onOpenCompose: onOpenCompose)
                     }
                 }

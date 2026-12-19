@@ -33,6 +33,7 @@
 		F0FFE66FFF6E2394F44471A5 /* IntervalsPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05A0D9D00D0DD2931CF194DC /* IntervalsPages.swift */; };
 		19BC0995ACC2ACCD14E8D5AE /* ChordsPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 981B84990BF6E66C6D1876CB /* ChordsPages.swift */; };
 		A7C3E91F4B2D6058E1F0A001 /* KeysPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C3E91F4B2D6058E1F0A002 /* KeysPages.swift */; };
+		B8D4FA204C3E7169F2A1B001 /* BarsPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8D4FA204C3E7169F2A1B002 /* BarsPages.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -65,6 +66,7 @@
 		05A0D9D00D0DD2931CF194DC /* IntervalsPages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntervalsPages.swift; sourceTree = "<group>"; };
 		981B84990BF6E66C6D1876CB /* ChordsPages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChordsPages.swift; sourceTree = "<group>"; };
 		A7C3E91F4B2D6058E1F0A002 /* KeysPages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeysPages.swift; sourceTree = "<group>"; };
+		B8D4FA204C3E7169F2A1B002 /* BarsPages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BarsPages.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -138,6 +140,7 @@
 				05A0D9D00D0DD2931CF194DC /* IntervalsPages.swift */,
 				981B84990BF6E66C6D1876CB /* ChordsPages.swift */,
 				A7C3E91F4B2D6058E1F0A002 /* KeysPages.swift */,
+				B8D4FA204C3E7169F2A1B002 /* BarsPages.swift */,
 				7555FF8C242A565B00829871 /* Info.plist */,
 				2152FB032600AC8F00CF470E /* iOSApp.swift */,
 				058557D7273AAEEB004C7B11 /* Preview Content */,
@@ -269,6 +272,7 @@
 				F0FFE66FFF6E2394F44471A5 /* IntervalsPages.swift in Sources */,
 				19BC0995ACC2ACCD14E8D5AE /* ChordsPages.swift in Sources */,
 				A7C3E91F4B2D6058E1F0A001 /* KeysPages.swift in Sources */,
+				B8D4FA204C3E7169F2A1B001 /* BarsPages.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

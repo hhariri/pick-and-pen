@@ -66,6 +66,7 @@ fun LessonScreen(
     val titles = when (lesson) {
         Learn.intervals -> intervalsTitles
         Learn.keys -> keysTitles
+        Learn.bars -> barsTitles
         else -> chordsTitles
     }
     DisposableEffect(Unit) { onDispose { sound.stop() } }
@@ -100,6 +101,7 @@ fun LessonScreen(
                 when (lesson) {
                     Learn.intervals -> IntervalsPage(page, player, leftHanded)
                     Learn.keys -> KeysPage(page, player, leftHanded)
+                    Learn.bars -> BarsPage(page, player)
                     else -> ChordsPage(page, player, sound, leftHanded, onOpenCompose)
                 }
             }
