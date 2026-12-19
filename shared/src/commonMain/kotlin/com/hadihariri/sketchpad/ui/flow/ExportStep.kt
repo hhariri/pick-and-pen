@@ -88,6 +88,7 @@ fun ExportStep(song: SongDraft) {
                 "Get the file onto your Mac. Email it to yourself, or save it to Google Drive or iCloud Drive.",
                 "Open GarageBand, start an empty project, and drag the file in.",
                 "If GarageBand asks about tempo, say yes. If not, set it to ${song.tempo} BPM at the top of the window.",
+                "GarageBand doesn't read the key from the file. Set it to ${key.name} at the top of the window too.",
                 "You'll get a guitar track and a bass track. Pick any sound you like for them from the Library.",
                 "Add a Drummer track, then record your own part over the top.",
             ).forEachIndexed { i, text -> NumberedLine(i + 1, text) }
