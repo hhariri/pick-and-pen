@@ -115,7 +115,7 @@ private fun Pulse(player: LessonPlayer) {
     var lastBeat by remember { mutableStateOf<TimeMark?>(null) }
     var hit by remember { mutableStateOf<Boolean?>(null) }
     var lastOffset by remember { mutableStateOf<Long?>(null) }
-    val tick = rememberTicks(running, bpm) { lastBeat = TimeSource.Monotonic.markNow(); player.note(BarsAndBeats.CLICK) }
+    val tick = rememberTicks(running, bpm) { lastBeat = TimeSource.Monotonic.markNow(); player.click() }
     LaunchedEffect(hit) { if (hit != null) { delay(250); hit = null } }
     // The one box flashes on each beat, then goes dark until the next.
     var flash by remember { mutableStateOf(false) }
@@ -170,7 +170,7 @@ private fun TimingMeter(offset: Long, bpm: Int) {
 @Composable
 private fun Groups(player: LessonPlayer) {
     var running by remember { mutableStateOf(false) }
-    val tick = rememberTicks(running, 90) { player.note(if (it % 4 == 0) BarsAndBeats.CLICK_ONE else BarsAndBeats.CLICK) }
+    val tick = rememberTicks(running, 90) { player.click(accent = it % 4 == 0) }
     Body(BarsAndBeats.GROUPS)
     Panel {
         BeatBoxes(4, tick?.rem(4))
@@ -187,7 +187,7 @@ private fun ChordLoop(player: LessonPlayer, beats: Int, perBar: Int) {
     val tick = rememberTicks(running, BarsAndBeats.LOOP_TEMPO) { n ->
         val bar = n / beats; val beat = n % beats
         if (beat % (beats / perBar) == 0) player.together(chords[BarsAndBeats.chordAt(bar, beat, beats, perBar)])
-        player.note(if (beat == 0) BarsAndBeats.CLICK_ONE else BarsAndBeats.CLICK)
+        player.click(accent = beat == 0)
     }
     Panel {
         val name = tick?.let { BarsAndBeats.loop[BarsAndBeats.chordAt(it / beats, it % beats, beats, perBar)] }

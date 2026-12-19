@@ -13,9 +13,6 @@ object BarsAndBeats {
     const val TAP_ALONG = "Tap along"
     const val TAP_HINT = "Start the click, then tap the button with it. Gold means on the beat. The line under it shows whether you were early or late."
 
-    /** The click: a higher note on the 1 so the start of each bar stands out. */
-    const val CLICK = 76
-    const val CLICK_ONE = 81
     const val START = "Start the click"
     const val STOP = "Stop"
 

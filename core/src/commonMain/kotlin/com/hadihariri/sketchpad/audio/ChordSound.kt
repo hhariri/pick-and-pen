@@ -38,6 +38,8 @@ interface Sound {
     fun play(chord: Chord)
     /** Plucks one note on top of whatever is playing, without stopping a loop. */
     fun playNote(midi: Int)
+    /** A short metronome tick, on top of whatever is playing. [accent] is the higher one, for the 1 of a bar. */
+    fun click(accent: Boolean = false)
     /** Strums exactly these MIDI notes, low to high, e.g. a chord shape from a lesson. */
     fun strum(midiNotes: List<Int>)
     fun loop(chords: List<Chord>, tempo: Int, pattern: RhythmPattern = RhythmPatterns.RING)
@@ -49,6 +51,7 @@ object SilentSound : Sound {
     override val looping: StateFlow<LoopInfo?> = MutableStateFlow(null)
     override fun play(chord: Chord) {}
     override fun playNote(midi: Int) {}
+    override fun click(accent: Boolean) {}
     override fun strum(midiNotes: List<Int>) {}
     override fun loop(chords: List<Chord>, tempo: Int, pattern: RhythmPattern) {}
     override fun stop() {}
@@ -65,6 +68,8 @@ class ChordSound(private val files: SampleFiles) : Sound {
     // A second player, so single notes can sound over a loop instead of replacing it.
     private val notePlayer = createAudioPlayer()
     private var pendingNote: Job? = null
+    // A third one for the metronome, so a click never cuts off a note or a strum.
+    private val clickPlayer = createAudioPlayer()
     private var instrument: ChordInstrument = PluckSynth()
     private var pending: Job? = null
 
@@ -106,6 +111,9 @@ class ChordSound(private val files: SampleFiles) : Sound {
         }
     }
 
+    // Played straight away, not via the scope: the tick has to land on the beat.
+    override fun click(accent: Boolean) = clickPlayer.play(if (accent) Click.accent else Click.normal, Click.SAMPLE_RATE)
+
     /** Loops [chords], one per bar, at [tempo] until [stop] or another play. */
     override fun loop(chords: List<Chord>, tempo: Int, pattern: RhythmPattern) = replacePending {
         val current = instrument
@@ -124,6 +132,7 @@ class ChordSound(private val files: SampleFiles) : Sound {
         scope.cancel()
         player.release()
         notePlayer.release()
+        clickPlayer.release()
     }
 
     /** If you tap quickly, only the latest request should make a sound. */

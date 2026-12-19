@@ -71,6 +71,9 @@ class LessonPlayer(private val sound: Sound, private val scope: CoroutineScope) 
 
     fun note(midi: Int) { job?.cancel(); sound.playNote(midi) }
 
+    /** A metronome tick. Doesn't cancel anything, so it can sit under a chord. */
+    fun click(accent: Boolean = false) = sound.click(accent)
+
     /** One note after another. */
     fun sequence(midi: List<Int>, gapMillis: Long = 420) {
         job?.cancel()

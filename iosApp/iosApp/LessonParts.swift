@@ -54,6 +54,11 @@ final class LessonPlayer {
         sound.playNote(midi: Int32(midi))
     }
 
+    /// A metronome tick. Doesn't cancel anything, so it can sit under a chord.
+    func click(accent: Bool = false) {
+        sound.click(accent: accent)
+    }
+
     /// One note after another.
     func sequence(_ midi: [Int], gap: Double = 0.42) {
         run {

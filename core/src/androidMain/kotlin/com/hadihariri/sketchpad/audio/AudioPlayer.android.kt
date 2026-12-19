@@ -14,6 +14,8 @@ actual fun createAudioPlayer(): AudioPlayer = AndroidAudioPlayer()
  */
 private class AndroidAudioPlayer : AudioPlayer {
     private var track: AudioTrack? = null
+    // The sound in [track], so playing the same one again (a metronome click) can skip building a new track.
+    private var loaded: ShortArray? = null
 
     override fun play(samples: ShortArray, sampleRate: Int) = start(samples, sampleRate, looping = false)
 
@@ -22,6 +24,14 @@ private class AndroidAudioPlayer : AudioPlayer {
     override fun stop() = stopCurrent()
 
     private fun start(samples: ShortArray, sampleRate: Int, looping: Boolean) {
+        val current = track
+        if (!looping && current != null && samples === loaded) {
+            // Same sound again: rewind and play. Much quicker than a new AudioTrack, which matters for a click.
+            try { current.stop() } catch (_: IllegalStateException) { }
+            current.reloadStaticData()
+            current.play()
+            return
+        }
         stopCurrent()
         val newTrack = AudioTrack.Builder()
             .setAudioAttributes(
@@ -45,6 +55,7 @@ private class AndroidAudioPlayer : AudioPlayer {
         if (looping) newTrack.setLoopPoints(0, samples.size, -1)
         newTrack.play()
         track = newTrack
+        loaded = if (looping) null else samples
     }
 
     private fun stopCurrent() {
@@ -53,6 +64,7 @@ private class AndroidAudioPlayer : AudioPlayer {
             release()
         }
         track = null
+        loaded = null
     }
 
     override fun release() = stopCurrent()

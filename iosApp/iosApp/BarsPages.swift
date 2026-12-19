@@ -107,7 +107,7 @@ private struct Pulse: View {
             guard running else { return }
             await ticks(bpm: bpm) { _ in
                 lastBeat = Date()
-                player.note(Int(bars.CLICK))
+                player.click()
                 flash = true
                 Task { try? await Task.sleep(nanoseconds: 150_000_000); flash = false }
             }
@@ -164,7 +164,7 @@ private struct Groups: View {
             guard running else { return }
             await ticks(bpm: 90) { n in
                 tick = n
-                player.note(Int(n % 4 == 0 ? bars.CLICK_ONE : bars.CLICK))
+                player.click(accent: n % 4 == 0)
             }
         }
         SmallText(bars.FOUR_FOUR)
@@ -202,7 +202,7 @@ private struct ChordLoop: View {
                 tick = n
                 let beat = n % beats
                 if beat % (beats / perBar) == 0 { player.together(chords[chord(n)]) }
-                player.note(Int(beat == 0 ? bars.CLICK_ONE : bars.CLICK))
+                player.click(accent: beat == 0)
             }
         }
         .onChange(of: "\(beats)-\(perBar)") { _ in running = false }
