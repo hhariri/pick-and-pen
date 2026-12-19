@@ -1,4 +1,4 @@
-# Song Sketchpad
+# Pick & Pen
 
 A guitar learning app for people who know a few chords. It teaches you how music works, so you can work things out yourself, and you learn by writing songs.
 
@@ -28,7 +28,7 @@ It runs on **Android, iPhone, desktop and the web**. The music logic (theory, su
 
 ## Design principles
 
-Song Sketchpad is a learning app first. Writing songs is how you learn, and the goal is that one day you don't need the app. Every feature should follow these:
+Pick & Pen is a learning app first. Writing songs is how you learn, and the goal is that one day you don't need the app. Every feature should follow these:
 
 1. **Understand, then do.** Anything the app shows can answer "why?" right where it appears, in a line or two and with sound where it helps. "Why" lives on every screen, never in a separate corner.
 2. **Guess before we tell.** Ask first ("which note makes this minor?"), explain after. Working something out sticks far better than being told.

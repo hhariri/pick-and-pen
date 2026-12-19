@@ -13,7 +13,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.hadihariri.songsketchpad"
+        applicationId = "com.hadihariri.pickandpen"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 1

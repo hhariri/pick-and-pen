@@ -68,7 +68,7 @@ fun HomeScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Song Sketchpad", style = MaterialTheme.typography.displaySmall, color = SketchpadColours.text, modifier = Modifier.weight(1f))
+            Text("Pick & Pen", style = MaterialTheme.typography.displaySmall, color = SketchpadColours.text, modifier = Modifier.weight(1f))
             CircleButton(onClick = onOpenSettings, size = 44.dp) { GearIcon() }
         }
 

@@ -1,6 +1,6 @@
-# Contributing to Song Sketchpad
+# Contributing to Pick & Pen
 
-Thanks for having a look. Song Sketchpad is about learning and teaching guitar: helping people understand how music works, so they can work things out for themselves. Contributions are welcome, big or small.
+Thanks for having a look. Pick & Pen is about learning and teaching guitar: helping people understand how music works, so they can work things out for themselves. Contributions are welcome, big or small.
 
 ## Ways to help
 

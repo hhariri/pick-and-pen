@@ -6,12 +6,12 @@ package com.hadihariri.sketchpad.about
  */
 object About {
     const val VERSION = "0.1"
-    const val TITLE = "Song Sketchpad"
+    const val TITLE = "Pick & Pen"
     const val BY = "By Hadi Hariri"
     const val BLURB = "A place to understand how songs are put together on the guitar, then write one of your own."
 
     const val SOURCE_TITLE = "Source code"
-    const val SOURCE_TEXT = "Song Sketchpad is open source under the Apache License 2.0."
+    const val SOURCE_TEXT = "Pick & Pen is open source under the Apache License 2.0."
     const val SOURCE_URL = "https://github.com/hhariri/song-sketchpad"
     const val SOURCE_LINK = "github.com/hhariri/song-sketchpad"
 

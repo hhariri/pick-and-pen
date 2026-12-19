@@ -18,7 +18,7 @@ def svg(size=1024,k=6.0):
     o.append('</svg>'); return ''.join(o)
 def vd(k=0.55):
     L,D=shapes(k,54,54)
-    o=['<?xml version="1.0" encoding="utf-8"?>\n<!-- Song Sketchpad icon: a chord shape, root gold, third teal, fifth blue. Generated with the iOS icon from the same geometry. -->\n<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">']
+    o=['<?xml version="1.0" encoding="utf-8"?>\n<!-- Pick &amp; Pen icon: a chord shape, root gold, third teal, fifth blue. Generated with the iOS icon from the same geometry. -->\n<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">']
     for x1,y1,x2,y2,c,a,w in L: o.append(f'    <path android:pathData="M{x1:.2f},{y1:.2f} L{x2:.2f},{y2:.2f}" android:strokeColor="{c}" android:strokeAlpha="{a}" android:strokeWidth="{w:.2f}" android:strokeLineCap="square"/>')
     for x,y,r,c in D: o.append(f'    <path android:pathData="M{x-r:.2f},{y:.2f} a{r:.2f},{r:.2f} 0 1,0 {2*r:.2f},0 a{r:.2f},{r:.2f} 0 1,0 {-2*r:.2f},0" android:fillColor="{c}"/>')
     o.append('</vector>\n'); return '\n'.join(o)

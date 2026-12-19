@@ -16,7 +16,7 @@ fun main() {
     application {
         Window(
             onCloseRequest = ::exitApplication,
-            title = "Song Sketchpad",
+            title = "Pick & Pen",
             state = rememberWindowState(width = 420.dp, height = 860.dp),
         ) {
             App(storage)

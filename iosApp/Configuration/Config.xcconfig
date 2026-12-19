@@ -1,6 +1,6 @@
 TEAM_ID=
-BUNDLE_ID=com.hadihariri.songsketchpad
-APP_NAME=SongSketchpad
+BUNDLE_ID=com.hadihariri.pickandpen
+APP_NAME=PickAndPen
 
 // Your own signing settings (TEAM_ID=...) go in Local.xcconfig, which git ignores.
 #include? "Local.xcconfig"

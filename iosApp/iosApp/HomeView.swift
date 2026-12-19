@@ -15,7 +15,7 @@ struct HomeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
-                    Text("Song Sketchpad").font(AppFont.display).foregroundStyle(Stage.text)
+                    Text("Pick & Pen").font(AppFont.display).foregroundStyle(Stage.text)
                         .lineLimit(1).minimumScaleFactor(0.7)
                     Spacer()
                     CircleButton(symbol: "gearshape", size: 44) { open(.settings) }

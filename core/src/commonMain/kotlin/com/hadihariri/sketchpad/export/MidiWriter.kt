@@ -32,7 +32,7 @@ object MidiWriter {
 
         // --- Track 1: tempo, time signature, section markers.
         val conductor = mutableListOf<Event>()
-        conductor += Event(0, meta(0x03, "Song Sketchpad".encodeToByteArray()))
+        conductor += Event(0, meta(0x03, "Pick & Pen".encodeToByteArray()))
         val microsPerBeat = 60_000_000 / song.tempo
         conductor += Event(0, meta(0x51, byteArrayOf((microsPerBeat shr 16).toByte(), (microsPerBeat shr 8).toByte(), microsPerBeat.toByte())))
         conductor += Event(0, meta(0x58, byteArrayOf(4, 2, 24, 8))) // 4/4: 4 beats, 2^2 = quarter notes
@@ -95,10 +95,10 @@ object MidiWriter {
         }.fold(ByteArray(0)) { all, part -> all + part }
     }
 
-    /** A file name like "song-sketchpad-a-minor-68bpm.mid". */
+    /** A file name like "pick-and-pen-a-minor-68bpm.mid". */
     fun fileName(song: SongDraft): String {
         val key = song.key?.name?.lowercase()?.replace("#", "-sharp")?.replace(" ", "-") ?: "song"
-        return "song-sketchpad-$key-${song.tempo}bpm.mid"
+        return "pick-and-pen-$key-${song.tempo}bpm.mid"
     }
 
     // ---- The byte-level format ----
