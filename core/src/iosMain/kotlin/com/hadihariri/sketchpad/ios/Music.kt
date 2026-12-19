@@ -167,18 +167,19 @@ object Music {
      * Every dot to draw on the neck, with its ring: [chord] is playing now, and [next] is the chord
      * coming next, given only in the last beat before the change (see ChordChange).
      */
-    fun fretSpots(key: Key, choice: ScaleChoice, chord: Chord, next: Chord?): List<FretSpot> =
+    fun fretSpots(key: Key, choice: ScaleChoice, chord: Chord, next: Chord?, showNext: Boolean): List<FretSpot> =
         Fretboard.spots(key.notesFor(choice), key.tonic).map {
-            val ring = ChordChange.ring(it.note.pitchClass, chord, next)
+            val ring = ChordChange.ring(it.note.pitchClass, chord, next, showNext)
             FretSpot(it.string, it.fret, it.midi, it.note.name, it.isRoot,
-                inChord = ring == Ring.NOW, inBoth = ring == Ring.BOTH)
+                inChord = ring == Ring.NOW, inNext = ring == Ring.NEXT, inBoth = ring == Ring.BOTH)
         }
 
-    fun chordNoteNames(chord: Chord): List<String> = ChordChange.names(chord)
-    fun sharedNotes(chord: Chord, other: Chord): Set<String> = ChordChange.shared(chord, other)
+    fun chordNotesText(chord: Chord): String = ChordChange.notesText(chord)
     fun sharedText(now: Chord, next: Chord): String? = ChordChange.sharedText(now, next)
-    fun nowNotesLabel(now: Chord): String = ChordChange.nowLabel(now)
     fun nextNotesLabel(next: Chord): String = ChordChange.nextLabel(next)
+    fun nextLegend(next: Chord): String = ChordChange.nextLegend(next)
+    val nextChordSettingTitle: String get() = ChordChange.SETTING_TITLE
+    val nextChordSettingText: String get() = ChordChange.SETTING_TEXT
     val bothLegend: String get() = ChordChange.BOTH_LEGEND
     val changeTip: String get() = ChordChange.TIP
 
@@ -302,6 +303,8 @@ data class FretSpot(
     val isRoot: Boolean,
     /** In the chord playing now only: a white ring. */
     val inChord: Boolean,
+    /** Only in the next chord, in the last beat, with the setting on: a dashed ring. */
+    val inNext: Boolean = false,
     /** In this chord and the next, in the last beat before the change: a teal ring. */
     val inBoth: Boolean = false,
 )

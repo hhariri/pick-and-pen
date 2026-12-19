@@ -32,4 +32,8 @@ class SettingsViewModel(private val repository: SettingsRepository) : ViewModel(
     fun setPlaybackSpeed(speed: PlaybackSpeed) {
         viewModelScope.launch { repository.setPlaybackSpeed(speed) }
     }
+
+    fun setShowNextChord(show: Boolean) {
+        viewModelScope.launch { repository.setShowNextChord(show) }
+    }
 }

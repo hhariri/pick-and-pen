@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hadihariri.sketchpad.audio.Sound
+import com.hadihariri.sketchpad.flow.ChordChange
 import com.hadihariri.sketchpad.settings.GuitarSound
 import com.hadihariri.sketchpad.settings.PlaybackSpeed
 import com.hadihariri.sketchpad.settings.Handedness
@@ -50,6 +51,7 @@ fun SettingsScreen(viewModel: SettingsViewModel, sound: Sound, onBack: () -> Uni
         onHandedness = viewModel::setHandedness,
         onGuitarSound = viewModel::setGuitarSound,
         onPlaybackSpeed = viewModel::setPlaybackSpeed,
+        onShowNextChord = viewModel::setShowNextChord,
         onHear = { sound.play(Key.minor("A").diatonicChords().first().chord) },
         onBack = onBack,
         onAbout = onAbout,
@@ -66,6 +68,7 @@ fun SettingsContent(
     onHandedness: (Handedness) -> Unit,
     onGuitarSound: (GuitarSound) -> Unit,
     onPlaybackSpeed: (PlaybackSpeed) -> Unit,
+    onShowNextChord: (Boolean) -> Unit = {},
     onHear: () -> Unit,
     onBack: () -> Unit,
     onAbout: () -> Unit = {},
@@ -131,6 +134,19 @@ fun SettingsContent(
             )
             Spacer(Modifier.height(12.dp))
             Text(settings.playbackSpeed.description, style = MaterialTheme.typography.bodyMedium, color = SketchpadColours.text)
+        }
+        Spacer(Modifier.height(14.dp))
+        GlassPanel {
+            SectionLabel(ChordChange.SETTING_TITLE)
+            Spacer(Modifier.height(6.dp))
+            Text(ChordChange.SETTING_TEXT, style = MaterialTheme.typography.bodyMedium, color = SketchpadColours.subtleText)
+            Spacer(Modifier.height(14.dp))
+            SegmentedChoice(
+                options = listOf(false, true),
+                selected = settings.showNextChord,
+                label = { if (it) "On" else "Off" },
+                onSelect = onShowNextChord,
+            )
         }
         Spacer(Modifier.height(14.dp))
         GlassPanel {

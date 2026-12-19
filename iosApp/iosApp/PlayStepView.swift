@@ -46,7 +46,7 @@ struct PlayStepView: View {
                             .font(AppFont.labelMedium)
                             .foregroundStyle(Stage.subtleText)
                     }
-                    FretboardView(key: key, choice: choice, chord: chord, next: next, leftHanded: leftHanded) { midi in
+                    FretboardView(key: key, choice: choice, chord: chord, next: next, leftHanded: leftHanded, showNext: model.settings.showNextChord) { midi in
                         model.sound.playNote(midi: midi)
                     }
                     .padding(.vertical, 10)
@@ -81,12 +81,23 @@ struct PlayStepView: View {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     SectionLabel(isPlaying ? "Now playing" : "Ready when you are")
-                    Text(chords[bar].symbol).font(AppFont.display).foregroundStyle(Stage.text)
+                    // The chord's notes sit right next to its name, so you learn what each chord is made of.
+                    HStack(alignment: .lastTextBaseline, spacing: 10) {
+                        Text(chords[bar].symbol).font(AppFont.display).foregroundStyle(Stage.text)
+                        Text(Music.shared.chordNotesText(chord: chords[bar])).font(AppFont.titleMedium).foregroundStyle(Stage.subtleText)
+                    }
                     Text(isPlaying
-                         ? "\(position.sectionLabel) · bar \(position.barInSection) of \(position.sectionBars) · next \(next.symbol)"
+                         ? "\(position.sectionLabel) · bar \(position.barInSection) of \(position.sectionBars)"
                          : "Press play to loop your whole song with your \(Music.shared.rhythm(song: song).name.lowercased()) rhythm.")
                         .font(AppFont.bodyMedium).foregroundStyle(Stage.subtleText)
                         .fixedSize(horizontal: false, vertical: true)
+                    if isPlaying {
+                        HStack(alignment: .lastTextBaseline, spacing: 8) {
+                            Text(Music.shared.nextNotesLabel(next: next)).font(AppFont.bodyMedium).foregroundStyle(Stage.text)
+                            Text(Music.shared.chordNotesText(chord: next)).font(AppFont.labelMedium).foregroundStyle(Stage.subtleText)
+                        }
+                        .padding(.top, 8)
+                    }
                 }
                 Spacer(minLength: 0)
                 PlayStopButton(isPlaying: isPlaying, size: 56) {
@@ -98,34 +109,6 @@ struct PlayStepView: View {
                         model.sound.loop(chords: chords, tempo: song.tempo, pattern: Music.shared.rhythm(song: song))
                     }
                 }
-            }
-            // The notes of this chord and the next, so you get used to what each chord is made of.
-            let now = chords[bar]
-            let shared = Music.shared.sharedNotes(chord: now, other: next)
-            let tonic = song.key?.tonic.name
-            Rectangle().fill(Stage.glassBorder).frame(height: 1).padding(.vertical, 12)
-            chordNotes(Music.shared.nowNotesLabel(now: now), Music.shared.chordNoteNames(chord: now), shared, tonic)
-            HStack(spacing: 10) {
-                chordNotes(Music.shared.nextNotesLabel(next: next), Music.shared.chordNoteNames(chord: next), shared, tonic)
-                if let both = Music.shared.sharedText(now: now, next: next) {
-                    Text(both).font(AppFont.labelMedium).foregroundStyle(Stage.subtleText)
-                }
-            }
-            .padding(.top, 8)
-        }
-    }
-
-    /// "Notes in G" then a dot per note: the key's root gold, a note shared with the other chord ringed teal.
-    private func chordNotes(_ label: String, _ names: [String], _ shared: Set<String>, _ tonic: String?) -> some View {
-        HStack(spacing: 6) {
-            Text(label).font(AppFont.labelMedium).foregroundStyle(Stage.subtleText).frame(width: 96, alignment: .leading)
-            ForEach(names, id: \.self) { name in
-                let root = name == tonic
-                Text(name).font(AppFont.labelMedium)
-                    .foregroundStyle(root ? Stage.onTonic : Stage.onInKey)
-                    .frame(width: 30, height: 30)
-                    .background(root ? Stage.tonic : Stage.inKey, in: Circle())
-                    .overlay(Circle().strokeBorder(shared.contains(name) ? Stage.third : .clear, lineWidth: 2.5))
             }
         }
     }
@@ -140,8 +123,14 @@ struct PlayStepView: View {
                     .padding(.leading, 6)
                 Text(isPlaying ? "In \(chord.symbol), playing now" : "In \(chord.symbol), the first chord")
             }
-            if isPlaying && Music.shared.sharedText(now: chord, next: next) != nil {
+            let showNext = model.settings.showNextChord && next.symbol != chord.symbol
+            if isPlaying && (showNext || Music.shared.sharedText(now: chord, next: next) != nil) {
                 HStack(spacing: 8) {
+                    if showNext {
+                        Circle().fill(Stage.inKey).frame(width: 12, height: 12)
+                            .overlay(Circle().stroke(.white, style: StrokeStyle(lineWidth: 1.5, dash: [3, 2])).padding(-2))
+                        Text(Music.shared.nextLegend(next: next)).padding(.trailing, 6)
+                    }
                     Circle().fill(Stage.inKey).frame(width: 12, height: 12)
                         .overlay(Circle().stroke(Stage.third, lineWidth: 2).padding(-2))
                     Text(Music.shared.bothLegend)
@@ -161,6 +150,7 @@ private struct FretboardView: View {
     let chord: Chord
     let next: Chord?
     let leftHanded: Bool
+    let showNext: Bool
     let onTap: (Int32) -> Void
 
     // Measurements. The open-string column is narrower than a fret.
@@ -176,7 +166,7 @@ private struct FretboardView: View {
         let strings = Int(Music.shared.strings)
         let width = openWidth + fretWidth * CGFloat(frets)
         let height = topPad + stringGap * CGFloat(strings - 1) + bottomPad
-        let spots = Music.shared.fretSpots(key: key, choice: choice, chord: chord, next: next)
+        let spots = Music.shared.fretSpots(key: key, choice: choice, chord: chord, next: next, showNext: showNext)
 
         ScrollViewReader { scroller in
             ScrollView(.horizontal, showsIndicators: false) {
@@ -269,6 +259,8 @@ private struct FretboardView: View {
                 context.stroke(dot(centre, dotRadius + 3), with: .color(.white), lineWidth: 2)
             } else if spot.inBoth {
                 context.stroke(dot(centre, dotRadius + 3), with: .color(Stage.third), lineWidth: 2.8)
+            } else if spot.inNext {
+                context.stroke(dot(centre, dotRadius + 3), with: .color(.white), style: StrokeStyle(lineWidth: 2, dash: [4, 3]))
             }
             context.draw(Text(spot.name).font(.system(size: 11, weight: .bold))
                             .foregroundColor(spot.isRoot ? Stage.onTonic : Stage.onInKey),

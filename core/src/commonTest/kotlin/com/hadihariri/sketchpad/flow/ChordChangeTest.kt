@@ -18,6 +18,8 @@ class ChordChangeTest {
         assertEquals(Ring.BOTH, ChordChange.ring(4, c, am))
         assertEquals(Ring.NOW, ChordChange.ring(7, c, am))
         assertEquals(Ring.NONE, ChordChange.ring(9, c, am))
+        assertEquals(Ring.NEXT, ChordChange.ring(9, c, am, showNext = true))
+        assertEquals(Ring.BOTH, ChordChange.ring(0, c, am, showNext = true))
         assertEquals(Ring.NOW, ChordChange.ring(0, c, null))
         assertEquals(Ring.NOW, ChordChange.ring(0, c, c))
     }
@@ -25,6 +27,7 @@ class ChordChangeTest {
     @Test
     fun theCardNamesTheNotesAndWhatTheyShare() {
         assertEquals(listOf("G", "B", "D"), ChordChange.names(g))
+        assertEquals("A  C#  E", ChordChange.notesText(InAKey.chord("A")))
         assertEquals(setOf("D"), ChordChange.shared(d, g))
         assertEquals("D is in both", ChordChange.sharedText(g, d))
         assertEquals("C and E are in both", ChordChange.sharedText(c, am))

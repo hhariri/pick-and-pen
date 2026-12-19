@@ -104,6 +104,7 @@ fun App(storage: AppStorage) {
                     viewModel = flowViewModel,
                     sound = sound,
                     handedness = settings.handedness,
+                    showNextChord = settings.showNextChord,
                     onOpenSettings = { navController.navigate(SettingsRoute) },
                     onOpenCircle = { navController.navigate(WhyRoute) },
                     onOpenNumbers = { navController.navigate(LessonRoute(Learn.keys.id, KEYS_NUMBERS_PAGE)) },

@@ -63,6 +63,15 @@ struct SettingsView: View {
             }
 
             SwiftUI.Section {
+                Toggle(Music.shared.nextChordSettingTitle, isOn: showNextChord)
+                    .listRowBackground(Stage.glass)
+            } header: {
+                Text("Play")
+            } footer: {
+                Text(Music.shared.nextChordSettingText)
+            }
+
+            SwiftUI.Section {
                 NavigationLink("About") { AboutView() }
                     .listRowBackground(Stage.glass)
             } footer: {
@@ -81,6 +90,10 @@ struct SettingsView: View {
 
     private var playbackSpeed: Binding<PlaybackSpeed> {
         Binding(get: { model.settings.playbackSpeed }, set: { model.settingsModel.setPlaybackSpeed(speed: $0) })
+    }
+
+    private var showNextChord: Binding<Bool> {
+        Binding(get: { model.settings.showNextChord }, set: { model.settingsModel.setShowNextChord(show: $0) })
     }
 
     private var guitarSound: Binding<GuitarSound> {

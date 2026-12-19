@@ -2,6 +2,7 @@ package com.hadihariri.sketchpad.settings
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
@@ -48,6 +49,8 @@ data class Settings(
     val handedness: Handedness = Handedness.RIGHT,
     val guitarSound: GuitarSound = GuitarSound.WARM,
     val playbackSpeed: PlaybackSpeed = PlaybackSpeed.NORMAL,
+    /** On Play, also ring the next chord's notes (dashed) in the last beat before a change. Off by default. */
+    val showNextChord: Boolean = false,
 )
 
 /**
@@ -67,6 +70,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
                 ?: GuitarSound.WARM,
             playbackSpeed = prefs[PLAYBACK_SPEED]?.let { saved -> PlaybackSpeed.entries.firstOrNull { it.name == saved } }
                 ?: PlaybackSpeed.NORMAL,
+            showNextChord = prefs[SHOW_NEXT_CHORD] ?: false,
         )
     }
 
@@ -82,9 +86,14 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { it[PLAYBACK_SPEED] = speed.name }
     }
 
+    suspend fun setShowNextChord(show: Boolean) {
+        dataStore.edit { it[SHOW_NEXT_CHORD] = show }
+    }
+
     private companion object {
         val HANDEDNESS = stringPreferencesKey("handedness")
         val GUITAR_SOUND = stringPreferencesKey("guitar_sound")
         val PLAYBACK_SPEED = stringPreferencesKey("playback_speed")
+        val SHOW_NEXT_CHORD = booleanPreferencesKey("show_next_chord")
     }
 }

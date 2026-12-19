@@ -131,7 +131,7 @@ fun WhyBluesPreview() = SketchpadTheme {
 @Preview(widthDp = 400, heightDp = 860)
 @Composable
 fun SettingsPreview() = SketchpadTheme {
-    SettingsContent(Settings(Handedness.LEFT, GuitarSound.WARM), {}, {}, {}, {}, {})
+    SettingsContent(Settings(Handedness.LEFT, GuitarSound.WARM), {}, {}, {}, onHear = {}, onBack = {})
 }
 
 @Preview(widthDp = 400, heightDp = 860)

@@ -1,5 +1,6 @@
 package com.hadihariri.sketchpad.ui.flow
 
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.foundation.layout.fillMaxWidth
 import com.hadihariri.sketchpad.flow.ChordChange
 import com.hadihariri.sketchpad.flow.Ring
@@ -77,6 +78,7 @@ fun PlayStep(
     song: SongDraft,
     sound: Sound,
     handedness: Handedness,
+    showNextChord: Boolean = false,
     onOpenSettings: () -> Unit,
 ) {
     val key = song.key ?: return
@@ -136,10 +138,11 @@ fun PlayStep(
                 chord = chords[bar],
                 next = next,
                 leftHanded = handedness == Handedness.LEFT,
+                showNext = showNextChord,
                 onTap = sound::playNote,
             )
             Spacer(Modifier.height(10.dp))
-            Legend(key, chords[bar], chords[(bar + 1) % chords.size], isPlaying)
+            Legend(key, chords[bar], chords[(bar + 1) % chords.size], isPlaying, showNextChord)
         }
 
         GlassPanel {
@@ -175,51 +178,30 @@ private fun NowPlaying(song: SongDraft, chords: List<Chord>, bar: Int, isPlaying
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 SectionLabel(if (isPlaying) "Now playing" else "Ready when you are")
-                Text(chords[bar].symbol, style = MaterialTheme.typography.displaySmall, color = SketchpadColours.text)
+                // The chord's notes sit right next to its name, so you learn what each chord is made of.
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(chords[bar].symbol, style = MaterialTheme.typography.displaySmall, color = SketchpadColours.text)
+                    Spacer(Modifier.width(10.dp))
+                    Text(ChordChange.notesText(chords[bar]), style = MaterialTheme.typography.titleMedium,
+                        color = SketchpadColours.subtleText, modifier = Modifier.padding(bottom = 6.dp))
+                }
                 Text(
-                    if (isPlaying) "${section?.type?.label ?: ""} · bar ${bar - start + 1} of ${lengths.getOrElse(sectionIndex) { 0 }} · next ${next.symbol}"
+                    if (isPlaying) "${section?.type?.label ?: ""} · bar ${bar - start + 1} of ${lengths.getOrElse(sectionIndex) { 0 }}"
                     else "Press play to loop your whole song with your ${song.rhythm.name.lowercase()} rhythm.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = SketchpadColours.subtleText,
                 )
+                if (isPlaying) {
+                    Spacer(Modifier.height(10.dp))
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text(ChordChange.nextLabel(next), style = MaterialTheme.typography.titleSmall, color = SketchpadColours.text)
+                        Spacer(Modifier.width(8.dp))
+                        Text(ChordChange.notesText(next), style = MaterialTheme.typography.labelMedium, color = SketchpadColours.subtleText)
+                    }
+                }
             }
             Spacer(Modifier.width(12.dp))
             CircleButton(onClick = onToggle, size = 56.dp) { if (isPlaying) StopIcon() else PlayIcon() }
-        }
-        // The notes of this chord and the next, so you get used to what each chord is made of.
-        Spacer(Modifier.height(12.dp))
-        Box(Modifier.fillMaxWidth().height(1.dp).background(SketchpadColours.glassBorder))
-        Spacer(Modifier.height(12.dp))
-        val now = chords[bar]
-        val shared = ChordChange.shared(now, next)
-        ChordNotes(ChordChange.nowLabel(now), ChordChange.names(now), shared, song.key?.tonic?.name)
-        Spacer(Modifier.height(8.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            ChordNotes(ChordChange.nextLabel(next), ChordChange.names(next), shared, song.key?.tonic?.name)
-            ChordChange.sharedText(now, next)?.let {
-                Spacer(Modifier.width(10.dp))
-                Text(it, style = MaterialTheme.typography.labelMedium, color = SketchpadColours.subtleText)
-            }
-        }
-    }
-}
-
-/** "Notes in G" then a dot per note: the key's root gold, a note shared with the other chord ringed teal. */
-@Composable
-private fun ChordNotes(label: String, names: List<String>, shared: Set<String>, tonic: String?) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = SketchpadColours.subtleText, modifier = Modifier.width(96.dp))
-        names.forEach { name ->
-            val root = name == tonic
-            Box(
-                Modifier.padding(end = 6.dp).size(30.dp).clip(CircleShape)
-                    .background(if (root) SketchpadColours.tonic else NoteColour)
-                    .then(if (name in shared) Modifier.border(2.5.dp, SketchpadColours.third, CircleShape) else Modifier),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(name, style = MaterialTheme.typography.labelMedium,
-                    color = if (root) SketchpadColours.onTonic else SketchpadColours.onInKey)
-            }
         }
     }
 }
@@ -240,7 +222,7 @@ private fun ScaleChip(text: String, selected: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun Legend(key: Key, chord: Chord, next: Chord, isPlaying: Boolean) {
+private fun Legend(key: Key, chord: Chord, next: Chord, isPlaying: Boolean, showNext: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
             LegendDot(SketchpadColours.tonic, ring = Ring.NONE)
@@ -249,8 +231,12 @@ private fun Legend(key: Key, chord: Chord, next: Chord, isPlaying: Boolean) {
             Text(if (isPlaying) "In ${chord.symbol}, playing now" else "In ${chord.symbol}, the first chord",
                 style = MaterialTheme.typography.labelMedium, color = SketchpadColours.subtleText)
         }
-        if (isPlaying && ChordChange.sharedText(chord, next) != null) {
+        if (isPlaying && (showNext && next.symbol != chord.symbol || ChordChange.sharedText(chord, next) != null)) {
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (showNext && next.symbol != chord.symbol) {
+                    LegendDot(NoteColour, ring = Ring.NEXT)
+                    Text(ChordChange.nextLegend(next), style = MaterialTheme.typography.labelMedium, color = SketchpadColours.subtleText)
+                }
                 LegendDot(NoteColour, ring = Ring.BOTH)
                 Text(ChordChange.BOTH_LEGEND, style = MaterialTheme.typography.labelMedium, color = SketchpadColours.subtleText)
             }
@@ -270,6 +256,8 @@ private fun DrawScope.drawRing(ring: Ring, centre: Offset, radius: Float, width:
         Ring.NONE -> {}
         Ring.NOW -> drawCircle(Color.White, radius, centre, style = Stroke(width))
         Ring.BOTH -> drawCircle(SketchpadColours.third, radius, centre, style = Stroke(width * 1.4f))
+        Ring.NEXT -> drawCircle(Color.White, radius, centre,
+            style = Stroke(width, pathEffect = PathEffect.dashPathEffect(floatArrayOf(width * 2f, width * 1.5f))))
     }
 }
 
@@ -308,7 +296,7 @@ private val DotRadius = 12.dp
  * right-handed, then flipped for left-handers with `x = width - x`. One flip, in one place.
  */
 @Composable
-private fun FretboardView(key: Key, choice: ScaleChoice, chord: Chord, next: Chord?, leftHanded: Boolean, onTap: (Int) -> Unit) {
+private fun FretboardView(key: Key, choice: ScaleChoice, chord: Chord, next: Chord?, leftHanded: Boolean, showNext: Boolean, onTap: (Int) -> Unit) {
     val frets = Fretboard.FRETS
     val width = OpenWidth + FretWidth * frets
     val height = TopPad + StringGap * (Fretboard.TUNING.size - 1) + BottomPad
@@ -382,7 +370,7 @@ private fun FretboardView(key: Key, choice: ScaleChoice, chord: Chord, next: Cho
                 val centre = Offset(flip(xForFret(spot.fret)), yForString(spot.string))
                 val fill = if (spot.isRoot) SketchpadColours.tonic else NoteColour
                 drawCircle(fill, DotRadius.toPx(), centre)
-                drawRing(ChordChange.ring(spot.note.pitchClass, chord, next), centre, DotRadius.toPx() + 3.dp.toPx(), 2.dp.toPx())
+                drawRing(ChordChange.ring(spot.note.pitchClass, chord, next, showNext), centre, DotRadius.toPx() + 3.dp.toPx(), 2.dp.toPx())
                 val label = textMeasurer.measure(spot.note.name,
                     noteStyle.copy(color = if (spot.isRoot) SketchpadColours.onTonic else SketchpadColours.onInKey))
                 drawText(label, topLeft = centre - Offset(label.size.width / 2f, label.size.height / 2f))

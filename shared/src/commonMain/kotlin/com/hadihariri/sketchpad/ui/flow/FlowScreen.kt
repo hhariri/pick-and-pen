@@ -31,6 +31,7 @@ fun FlowScreen(
     onOpenSettings: () -> Unit,
     onOpenCircle: () -> Unit,
     handedness: Handedness = Handedness.RIGHT,
+    showNextChord: Boolean = false,
     onHome: (() -> Unit)? = null,
     /** Opens the Keys page that explains I, vi and bVII. Null hides the link. */
     onOpenNumbers: (() -> Unit)? = null,
@@ -101,6 +102,7 @@ fun FlowScreen(
                 song = state.song,
                 sound = sound,
                 handedness = handedness,
+                showNextChord = showNextChord,
                 onOpenSettings = onOpenSettings,
             )
             Step.EXPORT -> ExportStep(song = state.song)
