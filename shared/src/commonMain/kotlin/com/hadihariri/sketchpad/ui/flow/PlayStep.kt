@@ -1,9 +1,9 @@
 package com.hadihariri.sketchpad.ui.flow
 
+import androidx.compose.foundation.layout.fillMaxWidth
 import com.hadihariri.sketchpad.flow.ChordChange
 import com.hadihariri.sketchpad.flow.Ring
 import com.hadihariri.sketchpad.audio.LoopInfo
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.withFrameMillis
@@ -186,6 +186,41 @@ private fun NowPlaying(song: SongDraft, chords: List<Chord>, bar: Int, isPlaying
             Spacer(Modifier.width(12.dp))
             CircleButton(onClick = onToggle, size = 56.dp) { if (isPlaying) StopIcon() else PlayIcon() }
         }
+        // The notes of this chord and the next, so you get used to what each chord is made of.
+        Spacer(Modifier.height(12.dp))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(SketchpadColours.glassBorder))
+        Spacer(Modifier.height(12.dp))
+        val now = chords[bar]
+        val shared = ChordChange.shared(now, next)
+        ChordNotes(ChordChange.nowLabel(now), ChordChange.names(now), shared, song.key?.tonic?.name)
+        Spacer(Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            ChordNotes(ChordChange.nextLabel(next), ChordChange.names(next), shared, song.key?.tonic?.name)
+            ChordChange.sharedText(now, next)?.let {
+                Spacer(Modifier.width(10.dp))
+                Text(it, style = MaterialTheme.typography.labelMedium, color = SketchpadColours.subtleText)
+            }
+        }
+    }
+}
+
+/** "Notes in G" then a dot per note: the key's root gold, a note shared with the other chord ringed teal. */
+@Composable
+private fun ChordNotes(label: String, names: List<String>, shared: Set<String>, tonic: String?) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = SketchpadColours.subtleText, modifier = Modifier.width(96.dp))
+        names.forEach { name ->
+            val root = name == tonic
+            Box(
+                Modifier.padding(end = 6.dp).size(30.dp).clip(CircleShape)
+                    .background(if (root) SketchpadColours.tonic else NoteColour)
+                    .then(if (name in shared) Modifier.border(2.5.dp, SketchpadColours.third, CircleShape) else Modifier),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(name, style = MaterialTheme.typography.labelMedium,
+                    color = if (root) SketchpadColours.onTonic else SketchpadColours.onInKey)
+            }
+        }
     }
 }
 
@@ -214,10 +249,8 @@ private fun Legend(key: Key, chord: Chord, next: Chord, isPlaying: Boolean) {
             Text(if (isPlaying) "In ${chord.symbol}, playing now" else "In ${chord.symbol}, the first chord",
                 style = MaterialTheme.typography.labelMedium, color = SketchpadColours.subtleText)
         }
-        if (isPlaying && next.symbol != chord.symbol) {
+        if (isPlaying && ChordChange.sharedText(chord, next) != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                LegendDot(NoteColour, ring = Ring.NEXT)
-                Text(ChordChange.nextLegend(next), style = MaterialTheme.typography.labelMedium, color = SketchpadColours.subtleText)
                 LegendDot(NoteColour, ring = Ring.BOTH)
                 Text(ChordChange.BOTH_LEGEND, style = MaterialTheme.typography.labelMedium, color = SketchpadColours.subtleText)
             }
@@ -231,14 +264,12 @@ private fun LegendDot(colour: Color, ring: Ring) = Canvas(Modifier.size(14.dp)) 
     drawRing(ring, center, size.minDimension / 2 - 1.dp.toPx(), 1.5.dp.toPx())
 }
 
-/** The ring around a note: solid white for the chord now, dashed for the next one, teal for both. */
+/** The ring around a note: white for the chord playing now, teal for a note it shares with the next one. */
 private fun DrawScope.drawRing(ring: Ring, centre: Offset, radius: Float, width: Float) {
     when (ring) {
         Ring.NONE -> {}
         Ring.NOW -> drawCircle(Color.White, radius, centre, style = Stroke(width))
         Ring.BOTH -> drawCircle(SketchpadColours.third, radius, centre, style = Stroke(width * 1.4f))
-        Ring.NEXT -> drawCircle(Color.White, radius, centre,
-            style = Stroke(width, pathEffect = PathEffect.dashPathEffect(floatArrayOf(width * 2f, width * 1.5f))))
     }
 }
 

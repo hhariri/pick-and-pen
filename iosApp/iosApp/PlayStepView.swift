@@ -99,6 +99,34 @@ struct PlayStepView: View {
                     }
                 }
             }
+            // The notes of this chord and the next, so you get used to what each chord is made of.
+            let now = chords[bar]
+            let shared = Music.shared.sharedNotes(chord: now, other: next)
+            let tonic = song.key?.tonic.name
+            Rectangle().fill(Stage.glassBorder).frame(height: 1).padding(.vertical, 12)
+            chordNotes(Music.shared.nowNotesLabel(now: now), Music.shared.chordNoteNames(chord: now), shared, tonic)
+            HStack(spacing: 10) {
+                chordNotes(Music.shared.nextNotesLabel(next: next), Music.shared.chordNoteNames(chord: next), shared, tonic)
+                if let both = Music.shared.sharedText(now: now, next: next) {
+                    Text(both).font(AppFont.labelMedium).foregroundStyle(Stage.subtleText)
+                }
+            }
+            .padding(.top, 8)
+        }
+    }
+
+    /// "Notes in G" then a dot per note: the key's root gold, a note shared with the other chord ringed teal.
+    private func chordNotes(_ label: String, _ names: [String], _ shared: Set<String>, _ tonic: String?) -> some View {
+        HStack(spacing: 6) {
+            Text(label).font(AppFont.labelMedium).foregroundStyle(Stage.subtleText).frame(width: 96, alignment: .leading)
+            ForEach(names, id: \.self) { name in
+                let root = name == tonic
+                Text(name).font(AppFont.labelMedium)
+                    .foregroundStyle(root ? Stage.onTonic : Stage.onInKey)
+                    .frame(width: 30, height: 30)
+                    .background(root ? Stage.tonic : Stage.inKey, in: Circle())
+                    .overlay(Circle().strokeBorder(shared.contains(name) ? Stage.third : .clear, lineWidth: 2.5))
+            }
         }
     }
 
@@ -112,14 +140,10 @@ struct PlayStepView: View {
                     .padding(.leading, 6)
                 Text(isPlaying ? "In \(chord.symbol), playing now" : "In \(chord.symbol), the first chord")
             }
-            if isPlaying && next.symbol != chord.symbol {
+            if isPlaying && Music.shared.sharedText(now: chord, next: next) != nil {
                 HStack(spacing: 8) {
                     Circle().fill(Stage.inKey).frame(width: 12, height: 12)
-                        .overlay(Circle().stroke(.white, style: StrokeStyle(lineWidth: 1.5, dash: [3, 2])).padding(-2))
-                    Text(Music.shared.nextLegend(next: next))
-                    Circle().fill(Stage.inKey).frame(width: 12, height: 12)
                         .overlay(Circle().stroke(Stage.third, lineWidth: 2).padding(-2))
-                        .padding(.leading, 6)
                     Text(Music.shared.bothLegend)
                 }
             }
@@ -245,8 +269,6 @@ private struct FretboardView: View {
                 context.stroke(dot(centre, dotRadius + 3), with: .color(.white), lineWidth: 2)
             } else if spot.inBoth {
                 context.stroke(dot(centre, dotRadius + 3), with: .color(Stage.third), lineWidth: 2.8)
-            } else if spot.inNext {
-                context.stroke(dot(centre, dotRadius + 3), with: .color(.white), style: StrokeStyle(lineWidth: 2, dash: [4, 3]))
             }
             context.draw(Text(spot.name).font(.system(size: 11, weight: .bold))
                             .foregroundColor(spot.isRoot ? Stage.onTonic : Stage.onInKey),

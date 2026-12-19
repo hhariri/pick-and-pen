@@ -171,10 +171,14 @@ object Music {
         Fretboard.spots(key.notesFor(choice), key.tonic).map {
             val ring = ChordChange.ring(it.note.pitchClass, chord, next)
             FretSpot(it.string, it.fret, it.midi, it.note.name, it.isRoot,
-                inChord = ring == Ring.NOW, inNext = ring == Ring.NEXT, inBoth = ring == Ring.BOTH)
+                inChord = ring == Ring.NOW, inBoth = ring == Ring.BOTH)
         }
 
-    fun nextLegend(next: Chord): String = ChordChange.nextLegend(next)
+    fun chordNoteNames(chord: Chord): List<String> = ChordChange.names(chord)
+    fun sharedNotes(chord: Chord, other: Chord): Set<String> = ChordChange.shared(chord, other)
+    fun sharedText(now: Chord, next: Chord): String? = ChordChange.sharedText(now, next)
+    fun nowNotesLabel(now: Chord): String = ChordChange.nowLabel(now)
+    fun nextNotesLabel(next: Chord): String = ChordChange.nextLabel(next)
     val bothLegend: String get() = ChordChange.BOTH_LEGEND
     val changeTip: String get() = ChordChange.TIP
 
@@ -298,9 +302,7 @@ data class FretSpot(
     val isRoot: Boolean,
     /** In the chord playing now only: a white ring. */
     val inChord: Boolean,
-    /** In the next chord only, just before the change: a dashed ring. */
-    val inNext: Boolean = false,
-    /** In both chords, just before the change: a teal ring. */
+    /** In this chord and the next, in the last beat before the change: a teal ring. */
     val inBoth: Boolean = false,
 )
 
