@@ -26,6 +26,8 @@ final class AppModel: ObservableObject {
     @Published private(set) var loop: LoopInfo?
     /// The bar that's sounding right now (counting from 0), while something loops.
     @Published private(set) var playingBar: Int?
+    /// True in the last beat of each bar, when the Play step shows the next chord's notes.
+    @Published private(set) var inLastBeat = false
     /// Which lessons you've finished and the page you were on in each. Home uses it for "Continue".
     @Published private(set) var progress = SketchpadCore.Progress(done: [], pages: [:])
 
@@ -67,5 +69,7 @@ final class AppModel: ObservableObject {
     private func updatePlayingBar() {
         let bar = loop.map { Int($0.currentBar()) }
         if bar != playingBar { playingBar = bar }
+        let last = loop?.inLastBeat(beats: 4) ?? false
+        if last != inLastBeat { inLastBeat = last }
     }
 }

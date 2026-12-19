@@ -1,5 +1,7 @@
 package com.hadihariri.sketchpad.ios
 
+import com.hadihariri.sketchpad.flow.ChordChange
+import com.hadihariri.sketchpad.flow.Ring
 import com.hadihariri.sketchpad.audio.LoopRenderer
 import com.hadihariri.sketchpad.export.MidiWriter
 import com.hadihariri.sketchpad.settings.GuitarSound
@@ -161,13 +163,20 @@ object Music {
         }
     }
 
-    /** Every dot to draw on the neck, marking which ones belong to [chord] (the chord playing now). */
-    fun fretSpots(key: Key, choice: ScaleChoice, chord: Chord): List<FretSpot> {
-        val chordPitches = chord.notes.map { it.pitchClass }.toSet()
-        return Fretboard.spots(key.notesFor(choice), key.tonic).map {
-            FretSpot(it.string, it.fret, it.midi, it.note.name, it.isRoot, it.note.pitchClass in chordPitches)
+    /**
+     * Every dot to draw on the neck, with its ring: [chord] is playing now, and [next] is the chord
+     * coming next, given only in the last beat before the change (see ChordChange).
+     */
+    fun fretSpots(key: Key, choice: ScaleChoice, chord: Chord, next: Chord?): List<FretSpot> =
+        Fretboard.spots(key.notesFor(choice), key.tonic).map {
+            val ring = ChordChange.ring(it.note.pitchClass, chord, next)
+            FretSpot(it.string, it.fret, it.midi, it.note.name, it.isRoot,
+                inChord = ring == Ring.NOW, inNext = ring == Ring.NEXT, inBoth = ring == Ring.BOTH)
         }
-    }
+
+    fun nextLegend(next: Chord): String = ChordChange.nextLegend(next)
+    val bothLegend: String get() = ChordChange.BOTH_LEGEND
+    val changeTip: String get() = ChordChange.TIP
 
     val frets: Int get() = Fretboard.FRETS
     val strings: Int get() = Fretboard.TUNING.size
@@ -287,7 +296,12 @@ data class FretSpot(
     val midi: Int,
     val name: String,
     val isRoot: Boolean,
+    /** In the chord playing now only: a white ring. */
     val inChord: Boolean,
+    /** In the next chord only, just before the change: a dashed ring. */
+    val inNext: Boolean = false,
+    /** In both chords, just before the change: a teal ring. */
+    val inBoth: Boolean = false,
 )
 
 /** One slice of the circle of fifths: a major key and its relative minor. Position 0 is C, at the top. */

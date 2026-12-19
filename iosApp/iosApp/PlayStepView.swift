@@ -20,6 +20,9 @@ struct PlayStepView: View {
             let isPlaying = started && model.loop != nil
             let bar = isPlaying ? min(model.playingBar ?? 0, chords.count - 1) : 0
             let chord = chords[bar]
+            let upcoming = chords[(bar + 1) % chords.count]
+            // In the last beat of a bar, the next chord's notes show too, so you can aim for them.
+            let next: Chord? = isPlaying && model.inLastBeat ? upcoming : nil
             let leftHanded = model.settings.handedness == Handedness.left
 
             VStack(alignment: .leading, spacing: 14) {
@@ -43,11 +46,11 @@ struct PlayStepView: View {
                             .font(AppFont.labelMedium)
                             .foregroundStyle(Stage.subtleText)
                     }
-                    FretboardView(key: key, choice: choice, chord: chord, leftHanded: leftHanded) { midi in
+                    FretboardView(key: key, choice: choice, chord: chord, next: next, leftHanded: leftHanded) { midi in
                         model.sound.playNote(midi: midi)
                     }
                     .padding(.vertical, 10)
-                    legend(key: key, chord: chord, isPlaying: isPlaying)
+                    legend(key: key, chord: chord, next: upcoming, isPlaying: isPlaying)
                 }
 
                 GlassPanel {
@@ -55,7 +58,7 @@ struct PlayStepView: View {
                     ForEach([
                         "Pick two or three notes next to each other and just play with the rhythm. Timing matters more than notes.",
                         "Start a phrase anywhere, but try ending it on a gold root. It sounds like coming home.",
-                        "When the chord changes, aim for a ringed note. Those are the notes the chord is made of.",
+                        Music.shared.changeTip,
                     ], id: \.self) { tip in
                         Text("•  \(tip)").font(AppFont.bodyMedium).foregroundStyle(Stage.text)
                             .fixedSize(horizontal: false, vertical: true)
@@ -99,14 +102,27 @@ struct PlayStepView: View {
         }
     }
 
-    private func legend(key: Key, chord: Chord, isPlaying: Bool) -> some View {
-        HStack(spacing: 8) {
-            Circle().fill(Stage.tonic).frame(width: 12, height: 12)
-            Text("Root (\(key.tonic.name))")
-            Circle().fill(Stage.inKey).frame(width: 12, height: 12)
-                .overlay(Circle().stroke(.white, lineWidth: 1.5).padding(-2))
-                .padding(.leading, 6)
-            Text(isPlaying ? "In \(chord.symbol), playing now" : "In \(chord.symbol), the first chord")
+    private func legend(key: Key, chord: Chord, next: Chord, isPlaying: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Circle().fill(Stage.tonic).frame(width: 12, height: 12)
+                Text("Root (\(key.tonic.name))")
+                Circle().fill(Stage.inKey).frame(width: 12, height: 12)
+                    .overlay(Circle().stroke(.white, lineWidth: 1.5).padding(-2))
+                    .padding(.leading, 6)
+                Text(isPlaying ? "In \(chord.symbol), playing now" : "In \(chord.symbol), the first chord")
+            }
+            if isPlaying && next.symbol != chord.symbol {
+                HStack(spacing: 8) {
+                    Circle().fill(Stage.inKey).frame(width: 12, height: 12)
+                        .overlay(Circle().stroke(.white, style: StrokeStyle(lineWidth: 1.5, dash: [3, 2])).padding(-2))
+                    Text(Music.shared.nextLegend(next: next))
+                    Circle().fill(Stage.inKey).frame(width: 12, height: 12)
+                        .overlay(Circle().stroke(Stage.third, lineWidth: 2).padding(-2))
+                        .padding(.leading, 6)
+                    Text(Music.shared.bothLegend)
+                }
+            }
         }
         .font(AppFont.labelMedium)
         .foregroundStyle(Stage.subtleText)
@@ -119,6 +135,7 @@ private struct FretboardView: View {
     let key: Key
     let choice: ScaleChoice
     let chord: Chord
+    let next: Chord?
     let leftHanded: Bool
     let onTap: (Int32) -> Void
 
@@ -135,7 +152,7 @@ private struct FretboardView: View {
         let strings = Int(Music.shared.strings)
         let width = openWidth + fretWidth * CGFloat(frets)
         let height = topPad + stringGap * CGFloat(strings - 1) + bottomPad
-        let spots = Music.shared.fretSpots(key: key, choice: choice, chord: chord)
+        let spots = Music.shared.fretSpots(key: key, choice: choice, chord: chord, next: next)
 
         ScrollViewReader { scroller in
             ScrollView(.horizontal, showsIndicators: false) {
@@ -226,6 +243,10 @@ private struct FretboardView: View {
             context.fill(dot(centre, dotRadius), with: .color(spot.isRoot ? Stage.tonic : Stage.inKey))
             if spot.inChord {
                 context.stroke(dot(centre, dotRadius + 3), with: .color(.white), lineWidth: 2)
+            } else if spot.inBoth {
+                context.stroke(dot(centre, dotRadius + 3), with: .color(Stage.third), lineWidth: 2.8)
+            } else if spot.inNext {
+                context.stroke(dot(centre, dotRadius + 3), with: .color(.white), style: StrokeStyle(lineWidth: 2, dash: [4, 3]))
             }
             context.draw(Text(spot.name).font(.system(size: 11, weight: .bold))
                             .foregroundColor(spot.isRoot ? Stage.onTonic : Stage.onInKey),

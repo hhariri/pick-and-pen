@@ -21,6 +21,10 @@ import kotlin.time.TimeSource
 data class LoopInfo(val bars: Int, val barMillis: Long, val startedAt: TimeMark) {
     /** Which bar is sounding right now, 0-based. */
     fun currentBar(): Int = ((startedAt.elapsedNow().inWholeMilliseconds / barMillis) % bars).toInt()
+
+    /** Whether we're in the last of the bar's [beats] beats, just before the next chord comes in. */
+    fun inLastBeat(beats: Int = 4): Boolean =
+        startedAt.elapsedNow().inWholeMilliseconds % barMillis >= barMillis * (beats - 1) / beats
 }
 
 /**

@@ -1,5 +1,15 @@
 package com.hadihariri.sketchpad.ui.flow
 
+import com.hadihariri.sketchpad.flow.ChordChange
+import com.hadihariri.sketchpad.flow.Ring
+import com.hadihariri.sketchpad.audio.LoopInfo
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.withFrameMillis
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.layout.Column
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -8,7 +18,6 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -30,7 +39,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
@@ -80,6 +88,9 @@ fun PlayStep(
     val loop by sound.looping.collectAsStateWithLifecycle()
     val isPlaying = started && loop != null
     val bar = (if (isPlaying) rememberCurrentBar(loop) else null) ?: 0
+    // In the last beat of a bar, the next chord's notes show too, so you can aim for them.
+    val lastBeat = isPlaying && rememberLastBeat(loop)
+    val next = chords[(bar + 1) % chords.size].takeIf { lastBeat }
 
     DisposableEffect(Unit) { onDispose { sound.stop() } }
 
@@ -123,11 +134,12 @@ fun PlayStep(
                 key = key,
                 choice = choice,
                 chord = chords[bar],
+                next = next,
                 leftHanded = handedness == Handedness.LEFT,
                 onTap = sound::playNote,
             )
             Spacer(Modifier.height(10.dp))
-            Legend(key, chords[bar], isPlaying)
+            Legend(key, chords[bar], chords[(bar + 1) % chords.size], isPlaying)
         }
 
         GlassPanel {
@@ -136,7 +148,7 @@ fun PlayStep(
             listOf(
                 "Pick two or three notes next to each other and just play with the rhythm. Timing matters more than notes.",
                 "Start a phrase anywhere, but try ending it on a gold root. It sounds like coming home.",
-                "When the chord changes, aim for a ringed note. Those are the notes the chord is made of.",
+                ChordChange.TIP,
             ).forEach { tip ->
                 Text("•  $tip", style = MaterialTheme.typography.bodyMedium, color = SketchpadColours.text,
                     modifier = Modifier.padding(vertical = 3.dp))
@@ -193,20 +205,51 @@ private fun ScaleChip(text: String, selected: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun Legend(key: Key, chord: Chord, isPlaying: Boolean) {
-    Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-        LegendDot(SketchpadColours.tonic, ring = false)
-        Text("Root (${key.tonic.name})", style = MaterialTheme.typography.labelMedium, color = SketchpadColours.subtleText)
-        LegendDot(NoteColour, ring = true)
-        Text(if (isPlaying) "In ${chord.symbol}, playing now" else "In ${chord.symbol}, the first chord",
-            style = MaterialTheme.typography.labelMedium, color = SketchpadColours.subtleText)
+private fun Legend(key: Key, chord: Chord, next: Chord, isPlaying: Boolean) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            LegendDot(SketchpadColours.tonic, ring = Ring.NONE)
+            Text("Root (${key.tonic.name})", style = MaterialTheme.typography.labelMedium, color = SketchpadColours.subtleText)
+            LegendDot(NoteColour, ring = Ring.NOW)
+            Text(if (isPlaying) "In ${chord.symbol}, playing now" else "In ${chord.symbol}, the first chord",
+                style = MaterialTheme.typography.labelMedium, color = SketchpadColours.subtleText)
+        }
+        if (isPlaying && next.symbol != chord.symbol) {
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                LegendDot(NoteColour, ring = Ring.NEXT)
+                Text(ChordChange.nextLegend(next), style = MaterialTheme.typography.labelMedium, color = SketchpadColours.subtleText)
+                LegendDot(NoteColour, ring = Ring.BOTH)
+                Text(ChordChange.BOTH_LEGEND, style = MaterialTheme.typography.labelMedium, color = SketchpadColours.subtleText)
+            }
+        }
     }
 }
 
 @Composable
-private fun LegendDot(colour: Color, ring: Boolean) = Canvas(Modifier.size(14.dp)) {
+private fun LegendDot(colour: Color, ring: Ring) = Canvas(Modifier.size(14.dp)) {
     drawCircle(colour, radius = size.minDimension / 2 - 2.dp.toPx())
-    if (ring) drawCircle(Color.White, radius = size.minDimension / 2 - 1.dp.toPx(), style = Stroke(1.5.dp.toPx()))
+    drawRing(ring, center, size.minDimension / 2 - 1.dp.toPx(), 1.5.dp.toPx())
+}
+
+/** The ring around a note: solid white for the chord now, dashed for the next one, teal for both. */
+private fun DrawScope.drawRing(ring: Ring, centre: Offset, radius: Float, width: Float) {
+    when (ring) {
+        Ring.NONE -> {}
+        Ring.NOW -> drawCircle(Color.White, radius, centre, style = Stroke(width))
+        Ring.BOTH -> drawCircle(SketchpadColours.third, radius, centre, style = Stroke(width * 1.4f))
+        Ring.NEXT -> drawCircle(Color.White, radius, centre,
+            style = Stroke(width, pathEffect = PathEffect.dashPathEffect(floatArrayOf(width * 2f, width * 1.5f))))
+    }
+}
+
+/** True while the loop is in the last beat of a bar. */
+@Composable
+private fun rememberLastBeat(loop: LoopInfo?): Boolean {
+    val last by produceState(initialValue = false, loop) {
+        if (loop == null) { value = false; return@produceState }
+        while (true) { withFrameMillis { value = loop.inLastBeat() } }
+    }
+    return last
 }
 
 /** "A minor pentatonic", "A blues", "A minor scale". */
@@ -234,7 +277,7 @@ private val DotRadius = 12.dp
  * right-handed, then flipped for left-handers with `x = width - x`. One flip, in one place.
  */
 @Composable
-private fun FretboardView(key: Key, choice: ScaleChoice, chord: Chord, leftHanded: Boolean, onTap: (Int) -> Unit) {
+private fun FretboardView(key: Key, choice: ScaleChoice, chord: Chord, next: Chord?, leftHanded: Boolean, onTap: (Int) -> Unit) {
     val frets = Fretboard.FRETS
     val width = OpenWidth + FretWidth * frets
     val height = TopPad + StringGap * (Fretboard.TUNING.size - 1) + BottomPad
@@ -308,9 +351,7 @@ private fun FretboardView(key: Key, choice: ScaleChoice, chord: Chord, leftHande
                 val centre = Offset(flip(xForFret(spot.fret)), yForString(spot.string))
                 val fill = if (spot.isRoot) SketchpadColours.tonic else NoteColour
                 drawCircle(fill, DotRadius.toPx(), centre)
-                if (spot.note.pitchClass in chordPitches) {
-                    drawCircle(Color.White, DotRadius.toPx() + 3.dp.toPx(), centre, style = Stroke(2.dp.toPx()))
-                }
+                drawRing(ChordChange.ring(spot.note.pitchClass, chord, next), centre, DotRadius.toPx() + 3.dp.toPx(), 2.dp.toPx())
                 val label = textMeasurer.measure(spot.note.name,
                     noteStyle.copy(color = if (spot.isRoot) SketchpadColours.onTonic else SketchpadColours.onInKey))
                 drawText(label, topLeft = centre - Offset(label.size.width / 2f, label.size.height / 2f))
