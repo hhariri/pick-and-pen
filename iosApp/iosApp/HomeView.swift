@@ -36,12 +36,12 @@ struct HomeView: View {
                 )
                 skillRow(
                     card(lessons[2], symbol: "pianokeys", colour: Stage.third, progress: progress),
-                    SkillCard(symbol: "music.note.list", title: "Compose", blurb: "Put what you know into a real song", colour: Stage.fifth,
-                              status: SketchpadCore.Progress.companion.COMPOSE_STATUS) { open(.compose) }
+                    SkillCard(symbol: "metronome", title: "Rhythm", blurb: lessons[3].subtitle, colour: Stage.flatThird,
+                              status: progress.status(lesson: lessons[3]), done: progress.isDone(lesson: lessons[3])) { open(.lesson(lessons[3].id)) }
                 )
                 skillRow(
-                    SkillCard(symbol: "metronome", title: "Rhythm", blurb: lessons[3].subtitle, colour: Stage.flatThird,
-                              status: progress.status(lesson: lessons[3]), done: progress.isDone(lesson: lessons[3])) { open(.lesson(lessons[3].id)) },
+                    SkillCard(symbol: "music.note.list", title: "Compose", blurb: "Put what you know into a real song", colour: Stage.fifth,
+                              status: SketchpadCore.Progress.companion.COMPOSE_STATUS) { open(.compose) },
                     SkillCard(symbol: "chart.bar", title: "Scales", blurb: "Where the good notes live", colour: Stage.third)
                 )
                 HStack(alignment: .top, spacing: 10) {
