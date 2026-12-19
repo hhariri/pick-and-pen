@@ -11,7 +11,7 @@ object BarsAndBeats {
     const val PULSE = "Most music has a steady pulse underneath, the thing you tap your foot to. Each tap is a beat. Tempo is how fast the beats come, counted in beats per minute: BPM."
     val tempos = listOf(60, 80, 100, 120, 140)
     const val TAP_ALONG = "Tap along"
-    const val TAP_HINT = "Start the click, then tap the button with it. It lights up gold when your tap lands on a beat."
+    const val TAP_HINT = "Start the click, then tap the button with it. Gold means on the beat. The line under it shows whether you were early or late."
 
     /** The click: a higher note on the 1 so the start of each bar stands out. */
     const val CLICK = 76
@@ -21,12 +21,29 @@ object BarsAndBeats {
 
     fun beatMillis(bpm: Int): Long = 60_000L / bpm
 
-    /** Whether a tap [sinceBeat] milliseconds after the last click is close enough to a beat to count. */
-    fun onTheBeat(sinceBeat: Long, bpm: Int): Boolean {
+    /** How far a tap [sinceBeat] ms after the last click is from the nearest beat: below 0 is early, above 0 late. */
+    fun offset(sinceBeat: Long, bpm: Int): Long {
         val gap = beatMillis(bpm)
-        val off = minOf(sinceBeat % gap, gap - sinceBeat % gap)
-        return off <= 90
+        val r = sinceBeat % gap
+        return if (r <= gap / 2) r else r - gap
     }
+
+    /** Close enough to a beat to count as on it. */
+    const val ON_BEAT_MILLIS = 90L
+
+    fun onTheBeat(sinceBeat: Long, bpm: Int): Boolean = kotlin.math.abs(offset(sinceBeat, bpm)) <= ON_BEAT_MILLIS
+
+    /** Where a tap lands on the early-to-late meter: 0 is half a beat early, 0.5 on the beat, 1 half a beat late. */
+    fun meter(offset: Long, bpm: Int): Float = (0.5 + offset.toDouble() / beatMillis(bpm)).toFloat().coerceIn(0f, 1f)
+
+    fun tapText(offset: Long): String = when {
+        kotlin.math.abs(offset) <= ON_BEAT_MILLIS -> "On the beat"
+        offset < 0 -> "A bit early, by ${-offset} ms. Wait for the click."
+        else -> "A bit late, by $offset ms. Tap with the click, not after it."
+    }
+
+    const val EARLY = "Early"
+    const val LATE = "Late"
 
     fun tempoText(bpm: Int): String = when (bpm) {
         60 -> "60 BPM: one beat a second."

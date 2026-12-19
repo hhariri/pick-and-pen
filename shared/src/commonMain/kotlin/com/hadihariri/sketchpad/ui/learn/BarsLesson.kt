@@ -5,6 +5,14 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import kotlin.math.abs
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -106,6 +114,7 @@ private fun Pulse(player: LessonPlayer) {
     var running by remember { mutableStateOf(false) }
     var lastBeat by remember { mutableStateOf<TimeMark?>(null) }
     var hit by remember { mutableStateOf<Boolean?>(null) }
+    var lastOffset by remember { mutableStateOf<Long?>(null) }
     val tick = rememberTicks(running, bpm) { lastBeat = TimeSource.Monotonic.markNow(); player.note(BarsAndBeats.CLICK) }
     LaunchedEffect(hit) { if (hit != null) { delay(250); hit = null } }
     // The one box flashes on each beat, then goes dark until the next.
@@ -122,13 +131,39 @@ private fun Pulse(player: LessonPlayer) {
         val bg = when (hit) { true -> SketchpadColours.root; false -> SketchpadColours.flatSeventh; null -> SketchpadColours.glass }
         Box(
             Modifier.fillMaxWidth().heightIn(min = 64.dp).clip(shape).background(bg).border(1.dp, SketchpadColours.glassBorder, shape)
-                .clickable(role = Role.Button) { lastBeat?.let { hit = BarsAndBeats.onTheBeat(it.elapsedNow().inWholeMilliseconds, bpm) } },
+                .clickable(role = Role.Button) {
+                    lastBeat?.let {
+                        val since = it.elapsedNow().inWholeMilliseconds
+                        hit = BarsAndBeats.onTheBeat(since, bpm)
+                        lastOffset = BarsAndBeats.offset(since, bpm)
+                    }
+                },
             contentAlignment = Alignment.Center,
         ) {
             Text(BarsAndBeats.TAP_ALONG, style = MaterialTheme.typography.titleMedium,
                 color = if (hit == true) SketchpadColours.onRoot else SketchpadColours.text)
         }
+        lastOffset?.let { TimingMeter(it, bpm) }
         Small(BarsAndBeats.TAP_HINT)
+    }
+}
+
+/** Where the last tap landed: a line from early to late with the beat in the middle. */
+@Composable
+private fun TimingMeter(offset: Long, bpm: Int) {
+    val on = abs(offset) <= BarsAndBeats.ON_BEAT_MILLIS
+    val colour = if (on) SketchpadColours.root else SketchpadColours.flatSeventh
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        BoxWithConstraints(Modifier.fillMaxWidth().height(24.dp)) {
+            val dot = 18.dp
+            Box(Modifier.fillMaxWidth().height(2.dp).align(Alignment.Center).background(SketchpadColours.faint))
+            Box(Modifier.width(2.dp).height(24.dp).align(Alignment.Center).background(SketchpadColours.text))
+            Box(Modifier.offset(x = (maxWidth - dot) * BarsAndBeats.meter(offset, bpm)).size(dot).align(Alignment.CenterStart).clip(CircleShape).background(colour))
+        }
+        Row(Modifier.fillMaxWidth()) {
+            Small(BarsAndBeats.EARLY); Spacer(Modifier.weight(1f)); Small(BarsAndBeats.LATE)
+        }
+        Text(BarsAndBeats.tapText(offset), style = MaterialTheme.typography.bodyMedium, color = if (on) SketchpadColours.root else SketchpadColours.text)
     }
 }
 

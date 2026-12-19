@@ -76,6 +76,7 @@ private struct Pulse: View {
     @State private var lastBeat: Date?
     @State private var flash = false
     @State private var hit: Bool?
+    @State private var lastOffset: Int64?
 
     var body: some View {
         BodyText(bars.PULSE)
@@ -88,6 +89,7 @@ private struct Pulse: View {
                 guard let last = lastBeat else { return }
                 let since = Int64(Date().timeIntervalSince(last) * 1000)
                 hit = bars.onTheBeat(sinceBeat: since, bpm: Int32(bpm))
+                lastOffset = bars.offset(sinceBeat: since, bpm: Int32(bpm))
                 Task { try? await Task.sleep(nanoseconds: 250_000_000); hit = nil }
             } label: {
                 Text(bars.TAP_ALONG).font(AppFont.titleMedium)
@@ -98,6 +100,7 @@ private struct Pulse: View {
                     .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Stage.glassBorder))
             }
             .buttonStyle(.plain)
+            if let offset = lastOffset { TimingMeter(offset: offset, bpm: bpm) }
             SmallText(bars.TAP_HINT)
         }
         .task(id: "\(running)-\(bpm)") {
@@ -108,6 +111,39 @@ private struct Pulse: View {
                 flash = true
                 Task { try? await Task.sleep(nanoseconds: 150_000_000); flash = false }
             }
+        }
+    }
+}
+
+/// Where the last tap landed: a line from early to late with the beat in the middle.
+private struct TimingMeter: View {
+    let offset: Int64
+    let bpm: Int
+
+    var body: some View {
+        let on = abs(offset) <= bars.ON_BEAT_MILLIS
+        let colour = on ? Stage.root : Stage.flatSeventh
+        VStack(alignment: .leading, spacing: 4) {
+            GeometryReader { geo in
+                let dot: CGFloat = 18
+                let x = (geo.size.width - dot) * CGFloat(bars.meter(offset: offset, bpm: Int32(bpm)))
+                ZStack(alignment: .leading) {
+                    Rectangle().fill(Stage.faint).frame(height: 2)
+                    Rectangle().fill(Stage.text).frame(width: 2, height: 24).position(x: geo.size.width / 2, y: 12)
+                    Circle().fill(colour).frame(width: dot, height: dot).offset(x: x)
+                }
+                .frame(height: 24)
+            }
+            .frame(height: 24)
+            HStack {
+                Text(bars.EARLY)
+                Spacer()
+                Text(bars.LATE)
+            }
+            .font(AppFont.bodySmall).foregroundStyle(Stage.subtleText)
+            Text(bars.tapText(offset: offset)).font(AppFont.bodyMedium)
+                .foregroundStyle(on ? Stage.root : Stage.text)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }

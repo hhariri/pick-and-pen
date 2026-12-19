@@ -29,5 +29,9 @@ class BarsAndBeatsTest {
         assertEquals(true, BarsAndBeats.onTheBeat(40, 120))
         assertEquals(true, BarsAndBeats.onTheBeat(460, 120))
         assertEquals(false, BarsAndBeats.onTheBeat(250, 120))
+        assertEquals(-40, BarsAndBeats.offset(460, 120))
+        assertEquals(150, BarsAndBeats.offset(150, 120))
+        assertEquals("A bit early, by 120 ms. Wait for the click.", BarsAndBeats.tapText(-120))
+        assertEquals("On the beat", BarsAndBeats.tapText(30))
     }
 }
