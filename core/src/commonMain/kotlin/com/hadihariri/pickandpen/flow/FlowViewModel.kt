@@ -3,24 +3,31 @@ package com.hadihariri.pickandpen.flow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hadihariri.pickandpen.song.Feel
+import com.hadihariri.pickandpen.song.OrderEntry
+import com.hadihariri.pickandpen.song.Part
 import com.hadihariri.pickandpen.song.PlayStyle
+import com.hadihariri.pickandpen.song.PracticeIdea
 import com.hadihariri.pickandpen.song.Progression
 import com.hadihariri.pickandpen.song.RhythmPattern
-import com.hadihariri.pickandpen.song.Section
 import com.hadihariri.pickandpen.song.SectionType
-import com.hadihariri.pickandpen.storage.SongRepository
 import com.hadihariri.pickandpen.song.SongDraft
+import com.hadihariri.pickandpen.storage.SavedSong
+import com.hadihariri.pickandpen.storage.SongLibrary
+import com.hadihariri.pickandpen.storage.SongRepository
 import com.hadihariri.pickandpen.theory.Key
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 
-/** The guided steps, in order. All six are built. */
+/** The guided steps, in order. */
 enum class Step(val title: String, val subtitle: String) {
     FEEL("Pick a feel", "How should your song feel? It sets a starting key and tempo, and you can change both."),
     PROGRESSION("Pick a progression", "The chords your song goes round. Pick one that suits your feel."),
@@ -45,96 +52,286 @@ data class FlowState(
         get() = step.ordinal < Step.entries.lastIndex && when (step) {
             Step.FEEL -> song.feel != null
             Step.PROGRESSION -> song.progression != null
-            Step.STRUCTURE -> song.chorus != null && song.layout.isNotEmpty()
+            // No chorus needed: the loop on its own is a song.
+            Step.STRUCTURE -> song.order.isNotEmpty()
             Step.RHYTHM -> song.rhythmId != null
             else -> true
         }
 }
 
 /**
- * Holds the guided flow's state: which step you're on and the song so far.
+ * Holds your songs, and the guided flow's state for the one you have open: which step you're on
+ * and the song so far.
  *
  * A ViewModel outlives the screen that shows it. On Android, rotating the phone rebuilds the
  * screen from scratch, but the ViewModel (and your half-written song) survives.
  *
- * The UI never changes state directly. It calls these functions, and watches [state] for the result.
- * That one-way loop (event in, state out) keeps the logic testable without any UI.
+ * The UI never changes state directly. It calls these functions, and watches [state] and [library]
+ * for the result. That one-way loop (event in, state out) keeps the logic testable without any UI.
  */
-class FlowViewModel(private val songs: SongRepository? = null) : ViewModel() {
+@OptIn(ExperimentalTime::class, ExperimentalUuidApi::class)
+class FlowViewModel(
+    private val songs: SongRepository? = null,
+    private val now: () -> Long = { Clock.System.now().toEpochMilliseconds() },
+    private val newId: () -> String = { Uuid.random().toString() },
+) : ViewModel() {
 
     private val _state = MutableStateFlow(FlowState())
+    /** The song you have open (a blank one if none is). */
     val state: StateFlow<FlowState> = _state.asStateFlow()
+
+    private val _library = MutableStateFlow(SongLibrary())
+    /** Every saved song, and which one is open. */
+    val library: StateFlow<SongLibrary> = _library.asStateFlow()
+
+    private val _lastDeleted = MutableStateFlow<DeletedSong?>(null)
+    /** The song deleted last, for a few seconds of Undo. */
+    private val _lastDeletedSong = MutableStateFlow<SavedSong?>(null)
+    val lastDeleted: StateFlow<SavedSong?> = _lastDeletedSong.asStateFlow()
+
+    private data class DeletedSong(val song: SavedSong, val index: Int, val wasCurrent: Boolean)
 
     init {
         if (songs != null) {
             viewModelScope.launch {
                 // Pick up where you left off, then save after every change.
-                songs.load()?.let { saved -> _state.value = saved }
-                _state.collectLatest { latest ->
+                val loaded = songs.loadLibrary()
+                if (_library.value.songs.isEmpty()) {
+                    _library.value = loaded
+                    loaded.current?.let { _state.value = it.state }
+                }
+                _library.collectLatest { latest ->
                     delay(300) // wait for a pause, so dragging a slider doesn't write the file 50 times
-                    songs.save(latest)
+                    songs.saveLibrary(latest)
                 }
             }
         }
     }
 
-    /** Throw the current song away and go back to step 1. */
-    fun startOver() {
+    // --- Songs
+
+    /** Starts a blank song. It joins the list as soon as you pick something. */
+    fun createSong() {
+        _library.value = _library.value.copy(currentId = null)
         _state.value = FlowState()
     }
 
-    fun chooseFeel(feel: Feel) = _state.update {
-        if (it.song.feel == feel) return@update it // same feel again: keep any tweaks
+    fun openSong(id: String) {
+        val song = _library.value.song(id) ?: return
+        _library.value = _library.value.copy(currentId = id)
+        _state.value = song.state
+    }
+
+    fun renameSong(id: String, name: String) = updateSong(id) { it.copy(name = name.trim(), updatedAt = now()) }
+
+    /** Makes a copy next to the original and returns its id. The original stays open. */
+    fun copySong(id: String): String? {
+        val lib = _library.value
+        val index = lib.songs.indexOfFirst { it.id == id }
+        if (index < 0) return null
+        val original = lib.songs[index]
+        val copy = original.copy(id = newId(), name = "${original.displayName} (copy)", updatedAt = now())
+        _library.value = lib.copy(songs = lib.songs.toMutableList().apply { add(index + 1, copy) })
+        return copy.id
+    }
+
+    /** Deletes straight away, no questions asked: [restoreDeleted] brings it back. */
+    fun deleteSong(id: String) {
+        val lib = _library.value
+        val index = lib.songs.indexOfFirst { it.id == id }
+        if (index < 0) return
+        val wasCurrent = lib.currentId == id
+        _lastDeleted.value = DeletedSong(lib.songs[index], index, wasCurrent)
+        _lastDeletedSong.value = lib.songs[index]
+        _library.value = SongLibrary(lib.songs.filterNot { it.id == id }, if (wasCurrent) null else lib.currentId)
+        if (wasCurrent) _state.value = FlowState()
+    }
+
+    /** Undo for [deleteSong]: puts the last deleted song back where it was. */
+    fun restoreDeleted(): Boolean {
+        val deleted = _lastDeleted.value ?: return false
+        val lib = _library.value
+        val songs = lib.songs.toMutableList().apply { add(deleted.index.coerceAtMost(size), deleted.song) }
+        val reopen = deleted.wasCurrent && lib.currentId == null && _state.value == FlowState()
+        _library.value = SongLibrary(songs, if (reopen) deleted.song.id else lib.currentId)
+        if (reopen) _state.value = deleted.song.state
+        forgetDeleted()
+        return true
+    }
+
+    /** The Undo has gone: forget the deleted song for good. */
+    fun forgetDeleted() {
+        _lastDeleted.value = null
+        _lastDeletedSong.value = null
+    }
+
+    private fun updateSong(id: String, block: (SavedSong) -> SavedSong) {
+        val lib = _library.value
+        _library.value = lib.copy(songs = lib.songs.map { if (it.id == id) block(it) else it })
+    }
+
+    /** Every change to the open song goes through here, so the library always has the latest. */
+    private fun change(block: (FlowState) -> FlowState) {
+        val before = _state.value
+        val after = block(before)
+        if (after == before) return
+        _state.value = after
+        val lib = _library.value
+        val current = lib.current
+        _library.value = if (current != null) {
+            lib.copy(songs = lib.songs.map { if (it.id == current.id) it.copy(state = after, updatedAt = now()) else it })
+        } else {
+            val id = newId()
+            lib.copy(songs = listOf(SavedSong(id, "", now(), after)) + lib.songs, currentId = id)
+        }
+    }
+
+    private fun changeSong(block: (SongDraft) -> SongDraft) = change { it.copy(song = block(it.song)) }
+
+    // --- The guided flow
+
+    /** Throw the open song's choices away and go back to step 1. */
+    fun startOver() = change { FlowState() }
+
+    fun chooseFeel(feel: Feel) = change {
+        if (it.song.feel == feel) return@change it // same feel again: keep any tweaks
         // A new feel means new starter progressions, so any earlier pick no longer applies.
         it.copy(song = SongDraft(feel = feel, key = feel.key, tempo = feel.tempo))
     }
 
-    fun chooseProgression(progression: Progression) = _state.update {
-        if (it.song.progression == progression) return@update it
-        // New verse chords: the old chorus suggestions were made for different chords, so clear the chorus.
-        val layout = it.song.layout.ifEmpty { SongDraft.DEFAULT_LAYOUT.mapIndexed { i, type -> Section(i, type) } }
-        it.copy(song = it.song.copy(progression = progression, chorus = null, layout = layout))
+    /** Picks the loop's chords. The loop is the Verse part; other parts keep their own chords. */
+    fun chooseProgression(progression: Progression) = changeSong { song ->
+        if (song.progression == progression) return@changeSong song
+        val loop = song.loop
+        if (loop == null) {
+            song.copy(parts = listOf(Part(0, SectionType.VERSE, progression)) + song.parts, order = listOf(OrderEntry(0)) + song.order)
+        } else {
+            // Keep how many times it goes round; blocks of a different length go back to the part's length.
+            val bars = loop.rounds * progression.bars.size
+            song.copy(
+                parts = song.parts.map { if (it.id == loop.id) it.copy(progression = progression, bars = bars) else it },
+                order = song.order.map { if (it.partId == loop.id) it.copy(barsOverride = null) else it },
+            )
+        }
     }
 
-    fun chooseStyle(style: PlayStyle) = _state.update {
-        if (it.song.style == style) return@update it
-        it.copy(song = it.song.copy(style = style, rhythmId = null))
+    fun chooseStyle(style: PlayStyle) = changeSong {
+        if (it.style == style) it else it.copy(style = style, rhythmId = null)
     }
 
-    fun chooseRhythm(pattern: RhythmPattern) = _state.update {
-        it.copy(song = it.song.copy(style = pattern.style, rhythmId = pattern.id))
+    fun chooseRhythm(pattern: RhythmPattern) = changeSong { it.copy(style = pattern.style, rhythmId = pattern.id) }
+
+    fun choosePractice(idea: PracticeIdea) = changeSong { it.copy(practice = idea) }
+
+    /**
+     * Sets the chorus chords, adding a Chorus part if there isn't one. A song that's only the loop
+     * gets the usual shape: verse, chorus, verse, chorus.
+     */
+    fun chooseChorus(chorus: Progression) = changeSong { song ->
+        val existing = song.parts.firstOrNull { it.type == SectionType.CHORUS }
+        if (existing != null) return@changeSong song.withPart(existing.copy(progression = chorus, bars = existing.rounds * chorus.bars.size))
+        val withPart = song.addPartOnly(SectionType.CHORUS, chorus, chorus.bars.size)
+        val chorusId = withPart.parts.last().id
+        val loopId = song.loop?.id
+        if (loopId != null && song.order.all { it.partId == loopId } && song.order.size <= 1) {
+            withPart.copy(order = emptyList()).withBlocks(listOf(loopId, chorusId, loopId, chorusId))
+        } else {
+            withPart.withBlocks(listOf(chorusId))
+        }
     }
 
-    fun chooseChorus(chorus: Progression) = _state.update { it.copy(song = it.song.copy(chorus = chorus)) }
-
-    fun addSection(type: SectionType) = _state.update {
-        val nextId = (it.song.layout.maxOfOrNull { s -> s.id } ?: -1) + 1
-        it.copy(song = it.song.copy(layout = it.song.layout + Section(nextId, type)))
+    /** Adds a part with its own chords and length, and puts one block of it at the end of the order. */
+    fun addPart(type: SectionType, progression: Progression, bars: Int = progression.bars.size) = changeSong { song ->
+        if (!Part.isWholeRounds(bars, progression)) return@changeSong song
+        val withPart = song.addPartOnly(type, progression, bars)
+        withPart.withBlocks(listOf(withPart.parts.last().id))
     }
 
-    fun removeSection(id: Int) = _state.update {
-        it.copy(song = it.song.copy(layout = it.song.layout.filterNot { s -> s.id == id }))
+    /** Changes a part's chords, keeping how many times it goes round. */
+    fun changePartChords(partId: Int, progression: Progression) = changeSong { song ->
+        val part = song.part(partId) ?: return@changeSong song
+        song.withPart(part.copy(progression = progression, bars = part.rounds * progression.bars.size))
+            .copy(order = song.order.map { if (it.partId == partId) it.copy(barsOverride = null) else it })
     }
 
-    /** Moves the section at [from] so it ends up at [to], shifting the others along. */
-    fun moveSection(from: Int, to: Int) = _state.update {
-        val layout = it.song.layout.toMutableList()
-        if (from !in layout.indices || to !in layout.indices || from == to) return@update it
-        layout.add(to, layout.removeAt(from))
-        it.copy(song = it.song.copy(layout = layout))
+    /** Sets a part's length. Ignored unless it's a whole number of rounds. */
+    fun setPartBars(partId: Int, bars: Int) = changeSong { song ->
+        val part = song.part(partId) ?: return@changeSong song
+        if (!Part.isWholeRounds(bars, part.progression)) song else song.withPart(part.copy(bars = bars))
     }
 
-    fun changeKey(key: Key) = _state.update { it.copy(song = it.song.copy(key = key)) }
-
-    fun changeTempo(tempo: Int) = _state.update {
-        it.copy(song = it.song.copy(tempo = tempo.coerceIn(SongDraft.MIN_TEMPO, SongDraft.MAX_TEMPO)))
+    /** Gives one block of the order its own length (null: back to the part's length). Whole rounds only. */
+    fun setBlockBars(key: Int, bars: Int?) = changeSong { song ->
+        val entry = song.order.firstOrNull { it.key == key } ?: return@changeSong song
+        val part = song.part(entry.partId) ?: return@changeSong song
+        val override = bars?.takeIf { it != part.bars }
+        if (override != null && !Part.isWholeRounds(override, part.progression)) return@changeSong song
+        song.copy(order = song.order.map { if (it.key == key) it.copy(barsOverride = override) else it })
     }
 
-    fun next() = _state.update {
+    /** Removes a part and every block of it. The loop stays: it's what the song is built on. */
+    fun removePart(partId: Int) = changeSong { song ->
+        if (song.loop?.id == partId) return@changeSong song
+        song.copy(parts = song.parts.filterNot { it.id == partId }, order = song.order.filterNot { it.partId == partId })
+    }
+
+    /** Adds another block of an existing part to the end of the order. */
+    fun addBlock(partId: Int) = changeSong { song ->
+        if (song.part(partId) == null) song else song.withBlocks(listOf(partId))
+    }
+
+    /** Adds a block of this type, making a part for it if there isn't one (with the chords it used to share). */
+    fun addSection(type: SectionType) = changeSong { song ->
+        val loop = song.loop ?: return@changeSong song
+        val part = song.parts.firstOrNull { it.type == type }
+        if (part != null) return@changeSong song.withBlocks(listOf(part.id))
+        val chords = if (type.usesChorusChords) song.chorus ?: loop.progression else loop.progression
+        val withPart = song.addPartOnly(type, chords, chords.bars.size)
+        withPart.withBlocks(listOf(withPart.parts.last().id))
+    }
+
+    /** Removes one block from the order, by its key. Parts nothing plays any more are tidied away. */
+    fun removeSection(id: Int) = changeSong { song ->
+        val order = song.order.filterNot { it.key == id }
+        val used = order.map { it.partId }.toSet()
+        song.copy(order = order, parts = song.parts.filter { it.id in used || it.type == SectionType.VERSE })
+    }
+
+    /** Moves the block at [from] so it ends up at [to], shifting the others along. */
+    fun moveSection(from: Int, to: Int) = changeSong { song ->
+        val order = song.order.toMutableList()
+        if (from !in order.indices || to !in order.indices || from == to) return@changeSong song
+        order.add(to, order.removeAt(from))
+        song.copy(order = order)
+    }
+
+    fun changeKey(key: Key) = changeSong { it.copy(key = key) }
+
+    fun changeTempo(tempo: Int) = changeSong { it.copy(tempo = tempo.coerceIn(SongDraft.MIN_TEMPO, SongDraft.MAX_TEMPO)) }
+
+    fun next() = change {
         if (it.canGoNext) it.copy(step = Step.entries[it.step.ordinal + 1]) else it
     }
 
-    fun back() = _state.update {
+    fun back() = change {
         if (it.canGoBack) it.copy(step = Step.entries[it.step.ordinal - 1]) else it
     }
+
+    fun goTo(step: Step) = change { it.copy(step = step) }
 }
+
+private fun SongDraft.addPartOnly(type: SectionType, progression: Progression, bars: Int): SongDraft {
+    val id = (parts.maxOfOrNull { it.id } ?: -1) + 1
+    return copy(parts = parts + Part(id, type, progression, bars))
+}
+
+private fun SongDraft.withPart(part: Part) = copy(parts = parts.map { if (it.id == part.id) part else it })
+
+private fun SongDraft.withBlocks(partIds: List<Int>): SongDraft {
+    var key = (order.maxOfOrNull { it.key } ?: -1) + 1
+    return copy(order = order + partIds.map { OrderEntry(it, key = key++) })
+}
+
+/** The name to show: the one you gave it, or "Untitled in A minor" until you do. */
+val SavedSong.displayName: String
+    get() = name.ifBlank { state.song.key?.let { "Untitled in ${it.name}" } ?: "Untitled" }

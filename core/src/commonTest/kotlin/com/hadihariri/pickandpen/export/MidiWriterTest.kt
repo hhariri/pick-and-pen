@@ -17,7 +17,7 @@ class MidiWriterTest {
         val feel = Feel.SAD
         val verse = StarterProgressions.forFeel(feel).first()
         val pattern = RhythmPatterns.forStyle(style).first()
-        return SongDraft(feel = feel, key = feel.key, tempo = 100, progression = verse,
+        return SongDraft.legacy(feel = feel, key = feel.key, tempo = 100, progression = verse,
             chorus = ChorusSuggestions.forVerse(verse, feel).first(),
             layout = SongDraft.DEFAULT_LAYOUT.mapIndexed { i, t -> Section(i, t) }, style = style, rhythmId = pattern.id)
     }

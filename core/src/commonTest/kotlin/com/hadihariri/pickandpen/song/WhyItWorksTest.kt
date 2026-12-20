@@ -8,7 +8,7 @@ import kotlin.test.assertTrue
 class WhyItWorksTest {
     private fun song(feel: Feel, verse: Int = 0): SongDraft {
         val v = StarterProgressions.forFeel(feel)[verse]
-        return SongDraft(feel = feel, key = feel.key, progression = v, chorus = ChorusSuggestions.forVerse(v, feel).first())
+        return SongDraft.legacy(feel = feel, key = feel.key, progression = v, chorus = ChorusSuggestions.forVerse(v, feel).first())
     }
 
     @Test

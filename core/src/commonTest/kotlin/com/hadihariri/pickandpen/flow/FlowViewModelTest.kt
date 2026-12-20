@@ -102,14 +102,28 @@ class FlowViewModelTest {
     }
 
     @Test
-    fun `picking verse chords sets up a default layout`() {
+    fun `picking verse chords makes a loop - one verse going round`() {
         val vm = FlowViewModel()
         vm.chooseFeel(Feel.UPLIFTING)
-        vm.chooseProgression(StarterProgressions.forFeel(Feel.UPLIFTING).first())
-        assertEquals(
-            listOf(SectionType.VERSE, SectionType.CHORUS, SectionType.VERSE, SectionType.CHORUS),
-            vm.state.value.song.layout.map { it.type },
-        )
+        val verse = StarterProgressions.forFeel(Feel.UPLIFTING).first()
+        vm.chooseProgression(verse)
+        val song = vm.state.value.song
+        assertEquals(listOf(SectionType.VERSE), song.layout.map { it.type })
+        assertEquals(verse, song.loop?.progression)
+        assertEquals(null, song.chorus)
+    }
+
+    @Test
+    fun `picking a chorus for a loop gives verse chorus verse chorus`() {
+        val vm = FlowViewModel()
+        vm.chooseFeel(Feel.SAD)
+        val verse = StarterProgressions.forFeel(Feel.SAD).first()
+        vm.chooseProgression(verse)
+        val chorus = ChorusSuggestions.forVerse(verse, Feel.SAD).first()
+        vm.chooseChorus(chorus)
+        assertEquals(SongDraft.DEFAULT_LAYOUT, vm.state.value.song.layout.map { it.type })
+        assertEquals(chorus, vm.state.value.song.chorus)
+        assertEquals(verse.bars.size * 2 + chorus.bars.size * 2, vm.state.value.song.allChords().size)
     }
 
     @Test
@@ -118,24 +132,59 @@ class FlowViewModelTest {
         vm.chooseFeel(Feel.UPLIFTING)
         vm.chooseProgression(StarterProgressions.forFeel(Feel.UPLIFTING).first())
         vm.addSection(SectionType.SOLO)
-        vm.moveSection(from = 4, to = 0)
-        assertEquals(SectionType.SOLO, vm.state.value.song.layout.first().type)
+        vm.addSection(SectionType.VERSE)
+        vm.moveSection(from = 1, to = 0)
+        assertEquals(listOf(SectionType.SOLO, SectionType.VERSE, SectionType.VERSE), vm.state.value.song.layout.map { it.type })
         vm.removeSection(vm.state.value.song.layout.first().id)
-        assertEquals(4, vm.state.value.song.layout.size)
-        assertEquals(setOf(0, 1, 2, 3), vm.state.value.song.layout.map { it.id }.toSet())
+        assertEquals(2, vm.state.value.song.layout.size)
+        assertEquals(2, vm.state.value.song.layout.map { it.id }.toSet().size)
+        // Nothing plays the solo any more, so its part goes too.
+        assertEquals(listOf(SectionType.VERSE), vm.state.value.song.parts.map { it.type })
     }
 
     @Test
-    fun `step 3 needs a chorus`() {
+    fun `no chorus needed to leave step 3 - bug 24`() {
         val vm = FlowViewModel()
         vm.chooseFeel(Feel.SAD)
         val verse = StarterProgressions.forFeel(Feel.SAD).first()
         vm.chooseProgression(verse)
         vm.next(); vm.next()
         assertEquals(Step.STRUCTURE, vm.state.value.step)
-        assertFalse(vm.state.value.canGoNext)
-        vm.chooseChorus(ChorusSuggestions.forVerse(verse, Feel.SAD).first())
         assertTrue(vm.state.value.canGoNext)
+        vm.next()
+        assertEquals(Step.RHYTHM, vm.state.value.step)
+        assertTrue(vm.state.value.song.parts.none { it.type == SectionType.CHORUS })
+    }
+
+    @Test
+    fun `changing the loop chords keeps how many times it goes round`() {
+        val vm = FlowViewModel()
+        vm.chooseFeel(Feel.BLUESY)
+        val (twelve, _, eight) = StarterProgressions.forFeel(Feel.BLUESY)
+        vm.chooseProgression(eight)
+        val loopId = vm.state.value.song.loop!!.id
+        vm.setPartBars(loopId, 16)
+        vm.chooseProgression(twelve)
+        assertEquals(24, vm.state.value.song.loop!!.bars)
+    }
+
+    @Test
+    fun `lengths only change in whole rounds`() {
+        val vm = FlowViewModel()
+        vm.chooseFeel(Feel.SAD)
+        vm.chooseProgression(StarterProgressions.forFeel(Feel.SAD).first()) // four chords
+        val loop = vm.state.value.song.loop!!
+        vm.setPartBars(loop.id, 6)
+        assertEquals(4, vm.state.value.song.loop!!.bars)
+        vm.setPartBars(loop.id, 8)
+        assertEquals(8, vm.state.value.song.loop!!.bars)
+        val key = vm.state.value.song.order.first().key
+        vm.setBlockBars(key, 10)
+        assertEquals(null, vm.state.value.song.order.first().barsOverride)
+        vm.setBlockBars(key, 16)
+        assertEquals(listOf(16), vm.state.value.song.barsPerSection())
+        vm.setBlockBars(key, null)
+        assertEquals(listOf(8), vm.state.value.song.barsPerSection())
     }
 
     @Test
