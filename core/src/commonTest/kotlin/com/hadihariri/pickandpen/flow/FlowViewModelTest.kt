@@ -54,27 +54,29 @@ class FlowViewModelTest {
     }
 
     @Test
-    fun `next and back walk through the steps without falling off either end`() {
+    fun `the guided steps are feel, chords, rhythm, then your loop`() {
         val vm = FlowViewModel()
         vm.back()
         assertEquals(Step.FEEL, vm.state.value.step)
         vm.chooseFeel(Feel.BLUESY)
+        assertEquals("Next: pick your chords", vm.state.value.nextLabel)
         vm.next()
-        val verse = StarterProgressions.forFeel(Feel.BLUESY).first()
-        vm.chooseProgression(verse)
-        vm.next()
-        vm.chooseChorus(ChorusSuggestions.forVerse(verse, Feel.BLUESY).first())
+        vm.chooseProgression(StarterProgressions.forFeel(Feel.BLUESY).first())
         vm.next()
         assertEquals(Step.RHYTHM, vm.state.value.step)
         assertFalse(vm.state.value.canGoNext)
         vm.chooseStyle(PlayStyle.STRUM)
         vm.chooseRhythm(RhythmPatterns.forStyle(PlayStyle.STRUM).first())
         assertTrue(vm.state.value.canGoNext)
+        vm.next()
+        assertEquals(Step.LOOP, vm.state.value.step)
+        assertEquals(4, vm.state.value.totalSteps)
+        assertEquals(null, vm.state.value.nextLabel) // the loop grows into a song with its own button
         repeat(10) { vm.next() }
         assertEquals(Step.EXPORT, vm.state.value.step)
         assertFalse(vm.state.value.canGoNext)
         vm.back()
-        assertEquals(Step.PLAY, vm.state.value.step)
+        assertEquals(Step.PLAY_SONG, vm.state.value.step)
     }
 
     @Test
@@ -143,16 +145,15 @@ class FlowViewModelTest {
     }
 
     @Test
-    fun `no chorus needed to leave step 3 - bug 24`() {
+    fun `no chorus needed to play the song - bug 24`() {
         val vm = FlowViewModel()
         vm.chooseFeel(Feel.SAD)
         val verse = StarterProgressions.forFeel(Feel.SAD).first()
         vm.chooseProgression(verse)
-        vm.next(); vm.next()
-        assertEquals(Step.STRUCTURE, vm.state.value.step)
+        vm.goTo(Step.SONG)
         assertTrue(vm.state.value.canGoNext)
         vm.next()
-        assertEquals(Step.RHYTHM, vm.state.value.step)
+        assertEquals(Step.PLAY_SONG, vm.state.value.step)
         assertTrue(vm.state.value.song.parts.none { it.type == SectionType.CHORUS })
     }
 

@@ -21,20 +21,47 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.descriptors.PrimitiveKind
+import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
-/** The guided steps, in order. */
-enum class Step(val title: String, val subtitle: String) {
+/**
+ * Where you are in a song. The first four are the guided steps that get a loop going; the rest
+ * are for growing it into a song, which is optional and comes later.
+ */
+@Serializable(with = StepSerializer::class)
+enum class Step(val title: String, val subtitle: String, val guided: Boolean = true) {
     FEEL("Pick a feel", "How should your song feel? It sets a starting key and tempo, and you can change both."),
-    PROGRESSION("Pick a progression", "The chords your song goes round. Pick one that suits your feel."),
-    STRUCTURE("Build the song", "Pick chorus chords, then put your sections in order."),
-    RHYTHM("Pick a rhythm", "Strum or fingerpick? Then pick a pattern and hear your song with it."),
-    PLAY("Play over it", "Loop your song and find a melody or a solo. Tap any dot to hear it."),
-    EXPORT("Take it away", "Save your song as a MIDI file and finish it in GarageBand."),
+    PROGRESSION("Pick your chords", "The chords your loop goes round. Pick some that suit your feel."),
+    RHYTHM("Pick a rhythm", "Strum or fingerpick? Then pick a pattern and hear your chords with it."),
+    LOOP("Your loop", "One part, going round. Your only job for now is to play along with it."),
+    SONG("Grow it into a song", "Your loop is the verse. Add a part when you want a change, then put them in order.", guided = false),
+    PLAY_SONG("Play the song", "The whole song, top to bottom. Play over it with any of the three ideas from your loop.", guided = false),
+    EXPORT("Take it away", "Save your song as a MIDI file and finish it in GarageBand.", guided = false),
+    ;
+
+    companion object {
+        /** How many guided steps there are, for "Step 2 of 4". */
+        val GUIDED = entries.count { it.guided }
+    }
+}
+
+/** Saves steps by name. Steps from older versions that are gone now map to the nearest one. */
+internal object StepSerializer : KSerializer<Step> {
+    override val descriptor = PrimitiveSerialDescriptor("Step", PrimitiveKind.STRING)
+    override fun serialize(encoder: Encoder, value: Step) = encoder.encodeString(value.name)
+    override fun deserialize(decoder: Decoder): Step = when (val name = decoder.decodeString()) {
+        "STRUCTURE" -> Step.RHYTHM // the old "build the song" step came before the rhythm
+        "PLAY" -> Step.PLAY_SONG
+        else -> Step.entries.firstOrNull { it.name == name } ?: Step.FEEL
+    }
 }
 
 @Serializable
@@ -43,18 +70,21 @@ data class FlowState(
     val song: SongDraft = SongDraft(),
 ) {
     val stepNumber get() = step.ordinal + 1
-    val totalSteps get() = Step.entries.size
+    val totalSteps get() = Step.GUIDED
     val canGoBack get() = step.ordinal > 0
-    /** What the Next button says, e.g. "Next: pick a progression". Null on the last step. */
+    /** What the Next button says, e.g. "Next: pick your chords". Null where there's no Next button. */
     val nextLabel: String?
-        get() = Step.entries.getOrNull(step.ordinal + 1)?.let { "Next: ${it.title.lowercase()}" }
+        get() = when (step) {
+            Step.LOOP, Step.EXPORT -> null // the loop grows into a song with its own button
+            else -> Step.entries.getOrNull(step.ordinal + 1)?.let { "Next: ${it.title.replaceFirstChar(Char::lowercase)}" }
+        }
     val canGoNext: Boolean
         get() = step.ordinal < Step.entries.lastIndex && when (step) {
             Step.FEEL -> song.feel != null
             Step.PROGRESSION -> song.progression != null
-            // No chorus needed: the loop on its own is a song.
-            Step.STRUCTURE -> song.order.isNotEmpty()
             Step.RHYTHM -> song.rhythmId != null
+            // No chorus needed: the loop on its own is a song.
+            Step.SONG -> song.order.isNotEmpty()
             else -> true
         }
 }

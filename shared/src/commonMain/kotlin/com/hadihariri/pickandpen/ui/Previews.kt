@@ -56,32 +56,15 @@ fun Step2ProgressionPreview() = PickAndPenTheme {
     )
 }
 
-@Preview(widthDp = 400, heightDp = 1400)
-@Composable
-fun Step3StructurePreview() = PickAndPenTheme {
-    FlowScreen(
-        remember {
-            flowAt {
-                chooseFeel(Feel.SAD)
-                val verse = StarterProgressions.forFeel(Feel.SAD).first()
-                chooseProgression(verse)
-                next(); next()
-                chooseChorus(ChorusSuggestions.forVerse(verse, Feel.SAD).first())
-            }
-        },
-        SilentSound, {}, {},
-    )
-}
-
 @Preview(widthDp = 400, heightDp = 1500)
 @Composable
-fun Step4StrumPreview() = PickAndPenTheme {
+fun Step3StrumPreview() = PickAndPenTheme {
     FlowScreen(remember { songAtRhythm(Feel.BLUESY, PlayStyle.STRUM) }, SilentSound, {}, {})
 }
 
 @Preview(widthDp = 400, heightDp = 1500)
 @Composable
-fun Step4FingerpickPreview() = PickAndPenTheme {
+fun Step3FingerpickPreview() = PickAndPenTheme {
     FlowScreen(remember { songAtRhythm(Feel.SAD, PlayStyle.FINGERPICK) }, SilentSound, {}, {})
 }
 
@@ -90,20 +73,19 @@ private fun songAtRhythm(feel: Feel, style: PlayStyle) = flowAt {
     chooseFeel(feel)
     val verse = StarterProgressions.forFeel(feel).first()
     chooseProgression(verse)
-    chooseChorus(ChorusSuggestions.forVerse(verse, feel).first())
-    next(); next(); next()
+    next(); next()
     chooseRhythm(RhythmPatterns.forStyle(style)[1])
 }
 
 @Preview(widthDp = 400, heightDp = 1150)
 @Composable
-fun Step5RightHandedPreview() = PickAndPenTheme {
+fun PlaySongRightHandedPreview() = PickAndPenTheme {
     FlowScreen(remember { songAtPlay(Feel.SAD) }, SilentSound, {}, {}, Handedness.RIGHT)
 }
 
 @Preview(widthDp = 400, heightDp = 1150)
 @Composable
-fun Step5LeftHandedPreview() = PickAndPenTheme {
+fun PlaySongLeftHandedPreview() = PickAndPenTheme {
     FlowScreen(remember { songAtPlay(Feel.BLUESY) }, SilentSound, {}, {}, Handedness.LEFT)
 }
 
@@ -113,8 +95,48 @@ fun Step6ExportPreview() = PickAndPenTheme {
     FlowScreen(remember { songAtPlay(Feel.SAD).apply { next() } }, SilentSound, {}, {})
 }
 
-/** A finished song, sitting on step 5. */
-private fun songAtPlay(feel: Feel) = songAtRhythm(feel, PlayStyle.STRUM).apply { next() }
+/** A loop with a chorus added, sitting on Play the song. */
+private fun songAtPlay(feel: Feel) = songAtRhythm(feel, PlayStyle.STRUM).apply {
+    chooseChorus(ChorusSuggestions.forVerse(state.value.song.progression!!, feel).first())
+    goTo(com.hadihariri.pickandpen.flow.Step.PLAY_SONG)
+}
+
+@Preview(widthDp = 400, heightDp = 1150)
+@Composable
+fun LoopPreview() = PickAndPenTheme {
+    FlowScreen(remember { songAtRhythm(Feel.SAD, PlayStyle.STRUM).apply { next() } }, SilentSound, {}, {})
+}
+
+// ---- Your songs ----
+
+private fun songsLibrary() = flowAt {
+    chooseFeel(Feel.SAD); chooseProgression(StarterProgressions.forFeel(Feel.SAD).first())
+    createSong(); chooseFeel(Feel.UPLIFTING); chooseProgression(StarterProgressions.forFeel(Feel.UPLIFTING).first())
+    chooseChorus(ChorusSuggestions.forVerse(StarterProgressions.forFeel(Feel.UPLIFTING).first(), Feel.UPLIFTING).first())
+    renameSong(library.value.currentId!!, "Rainy morning")
+    createSong(); chooseFeel(Feel.BLUESY); chooseProgression(StarterProgressions.forFeel(Feel.BLUESY).first())
+    renameSong(library.value.currentId!!, "Slow blues idea")
+}
+
+@Preview(widthDp = 400, heightDp = 860)
+@Composable
+fun SongsPreview() = PickAndPenTheme {
+    val vm = remember { songsLibrary() }
+    com.hadihariri.pickandpen.ui.songs.SongsScreen(vm.library.value.songs, 0, null, {}, {}, {}, { _, _ -> }, {}, {}, {}, {})
+}
+
+@Preview(widthDp = 400, heightDp = 860)
+@Composable
+fun SongsDeletedPreview() = PickAndPenTheme {
+    val vm = remember { songsLibrary().apply { deleteSong(library.value.songs.last().id) } }
+    com.hadihariri.pickandpen.ui.songs.SongsScreen(vm.library.value.songs, 0, vm.lastDeleted.value, {}, {}, {}, { _, _ -> }, {}, {}, {}, {})
+}
+
+@Preview(widthDp = 400, heightDp = 860)
+@Composable
+fun SongsEmptyPreview() = PickAndPenTheme {
+    com.hadihariri.pickandpen.ui.songs.SongsScreen(emptyList(), 0, null, {}, {}, {}, { _, _ -> }, {}, {}, {}, {})
+}
 
 @Preview(widthDp = 400, heightDp = 1900)
 @Composable
@@ -145,7 +167,7 @@ fun CircleOfFifthsPreview() = PickAndPenTheme {
 @Preview(widthDp = 400, heightDp = 860)
 @Composable
 fun HomePreview() = PickAndPenTheme {
-    com.hadihariri.pickandpen.ui.learn.HomeScreen(com.hadihariri.pickandpen.learn.Progress(setOf("intervals"), mapOf("chords" to 2)), {}, {}, {})
+    com.hadihariri.pickandpen.ui.learn.HomeScreen(com.hadihariri.pickandpen.learn.Progress(setOf("intervals"), mapOf("chords" to 2)), {}, {}, {}, songCount = 3, carryOn = "Untitled in A minor")
 }
 
 @Composable

@@ -45,6 +45,7 @@ import com.hadihariri.pickandpen.ui.PickAndPenColours
 import com.hadihariri.pickandpen.ui.components.CircleButton
 import com.hadihariri.pickandpen.ui.components.GearIcon
 import com.hadihariri.pickandpen.ui.components.PrimaryButton
+import com.hadihariri.pickandpen.ui.components.OutlineButton
 import com.hadihariri.pickandpen.ui.components.SectionLabel
 
 /** Which little drawing a skill card gets. */
@@ -59,8 +60,13 @@ enum class SkillIcon { INTERVALS, CHORDS, KEYS, COMPOSE, RHYTHM, SCALES, BENDS }
 fun HomeScreen(
     progress: Progress,
     onOpenLesson: (LearnLesson) -> Unit,
+    /** Opens Your songs. */
     onOpenCompose: () -> Unit,
     onOpenSettings: () -> Unit,
+    songCount: Int = 0,
+    /** The song to carry on with, or null if there's none. */
+    carryOn: String? = null,
+    onCarryOn: () -> Unit = onOpenCompose,
 ) {
     Column(
         Modifier.fillMaxSize().background(PickAndPenColours.backdrop).safeDrawingPadding().padding(horizontal = 20.dp)
@@ -86,13 +92,10 @@ fun HomeScreen(
             SkillCard(SkillIcon.KEYS, k.title, k.subtitle, PickAndPenColours.third, progress.status(k), progress.isDone(k), { onOpenLesson(k) }, Modifier.weight(1f).fillMaxHeight())
             SkillCard(SkillIcon.RHYTHM, "Rhythm", Learn.bars.subtitle, PickAndPenColours.flatThird, progress.status(Learn.bars), progress.isDone(Learn.bars), { onOpenLesson(Learn.bars) }, Modifier.weight(1f).fillMaxHeight())
         }
+        ComposeCard(songCount, carryOn, onCarryOn, onOpenCompose)
         Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             SkillCard(SkillIcon.SCALES, "Scales", "Where the good notes live", PickAndPenColours.third, null, false, null, Modifier.weight(1f).fillMaxHeight())
-            SkillCard(SkillIcon.COMPOSE, "Compose", "Put what you know into a real song", PickAndPenColours.fifth, Progress.COMPOSE_STATUS, false, onOpenCompose, Modifier.weight(1f).fillMaxHeight())
-        }
-        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             SkillCard(SkillIcon.BENDS, "Bends", "Hit the right pitch every time", PickAndPenColours.flatSeventh, null, false, null, Modifier.weight(1f).fillMaxHeight())
-            Spacer(Modifier.weight(1f))
         }
         Spacer(Modifier.height(8.dp))
     }
@@ -149,6 +152,32 @@ private fun ContinueBar(progress: Progress, onOpenLesson: (LearnLesson) -> Unit,
                     Box(Modifier.fillMaxWidth(progress.fraction(lesson)).fillMaxHeight().background(PickAndPenColours.root))
                 }
             }
+        }
+    }
+}
+
+/** Compose gets a whole row: carry on with your last song, or see them all. */
+@Composable
+private fun ComposeCard(songCount: Int, carryOn: String?, onCarryOn: () -> Unit, onOpenSongs: () -> Unit) {
+    val shape = RoundedCornerShape(20.dp)
+    Column(
+        Modifier.fillMaxWidth().clip(shape).background(PickAndPenColours.glass).border(1.dp, PickAndPenColours.glassBorder, shape).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).background(PickAndPenColours.fifth), contentAlignment = Alignment.Center) {
+                SkillGlyph(SkillIcon.COMPOSE)
+            }
+            Spacer(Modifier.width(10.dp))
+            Text("Compose", style = MaterialTheme.typography.titleMedium, color = PickAndPenColours.text, modifier = Modifier.weight(1f))
+        }
+        Text("Loop some chords, play over them, and grow it into a song.", style = MaterialTheme.typography.bodySmall, color = PickAndPenColours.subtleText)
+        Spacer(Modifier.height(4.dp))
+        if (carryOn != null) {
+            PrimaryButton("Carry on: $carryOn", onCarryOn, modifier = Modifier.fillMaxWidth())
+            OutlineButton("Your songs ($songCount)", onOpenSongs, modifier = Modifier.fillMaxWidth())
+        } else {
+            PrimaryButton(if (songCount == 0) "Start a song" else "Your songs ($songCount)", onOpenSongs, modifier = Modifier.fillMaxWidth())
         }
     }
 }

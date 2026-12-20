@@ -50,7 +50,7 @@ class SongDraftTest {
         val song = SongDraft(feel = feel, key = feel.key, parts = listOf(Part(0, SectionType.VERSE, verse)), order = listOf(OrderEntry(0)))
         assertNull(song.chorus)
         assertEquals(4, song.allChords().size)
-        assertTrue(FlowState(Step.STRUCTURE, song).canGoNext)
+        assertTrue(FlowState(Step.SONG, song).canGoNext)
     }
 
     private fun oldJson(withChorus: Boolean): String {
@@ -71,7 +71,7 @@ class SongDraftTest {
     fun `an old save with a chorus loads into parts`() {
         val state = SongRepository.json.decodeFromString(FlowState.serializer(), oldJson(withChorus = true))
         val song = state.song
-        assertEquals(Step.PLAY, state.step)
+        assertEquals(Step.PLAY_SONG, state.step)
         assertEquals(72, song.tempo)
         assertEquals(verse.bars, song.loop?.progression?.bars)
         assertEquals(chorus.bars, song.chorus?.bars)

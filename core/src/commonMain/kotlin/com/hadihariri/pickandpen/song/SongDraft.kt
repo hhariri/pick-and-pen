@@ -49,6 +49,12 @@ data class SongDraft(
     /** True once the song is more than the loop going round. */
     val isSong: Boolean get() = parts.size > 1 || order.size > 1
 
+    /** Just the loop, going round once: what Your loop plays. */
+    fun loopOnly(): SongDraft {
+        val loop = loop ?: return copy(order = emptyList())
+        return copy(order = listOf(OrderEntry(loop.id, barsOverride = loop.roundLength)))
+    }
+
     /** The song order as blocks, each with its part's type. */
     val layout: List<Section>
         get() = order.mapNotNull { entry -> part(entry.partId)?.let { Section(entry.key, it.type) } }
@@ -136,10 +142,14 @@ data class SongDraft(
 
 /** The three things to try over the loop, in the order they're suggested. */
 @Serializable
-enum class PracticeIdea(val label: String) {
-    LAND("Land on the chord"),
-    AIM("Aim for the next"),
-    FILL("Fill the gap"),
+enum class PracticeIdea(val label: String, val doing: String) {
+    LAND("Land on the chord", "landing on the chord"),
+    AIM("Aim for the next", "aiming for the next chord"),
+    FILL("Fill the gap", "filling the gap"),
+    ;
+
+    /** The one to suggest once you're comfortable with this one, or null after the last. */
+    val next: PracticeIdea? get() = entries.getOrNull(ordinal + 1)
 }
 
 /**

@@ -43,7 +43,8 @@ import com.hadihariri.pickandpen.ui.PickAndPenColours
  */
 @Composable
 fun StepScaffold(
-    stepNumber: Int,
+    /** Null past the guided steps: the header then names the song instead of counting steps. */
+    stepNumber: Int?,
     totalSteps: Int,
     title: String,
     subtitle: String,
@@ -57,6 +58,8 @@ fun StepScaffold(
     onHome: (() -> Unit)? = null,
     /** Shows a ↺ button that starts a new song. The caller asks before clearing anything. */
     onStartOver: (() -> Unit)? = null,
+    /** The song's name, shown as "Compose · name" past the guided steps. */
+    songName: String = "",
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
@@ -69,11 +72,12 @@ fun StepScaffold(
         // Header
         Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             if (onHome != null) {
-                CircleButton(onClick = onHome, size = 36.dp) { CloseIcon() }
+                Box(Modifier.semantics { contentDescription = "Your songs" }) {
+                    CircleButton(onClick = onHome, size = 36.dp) { if (stepNumber == null) BackIcon() else CloseIcon() }
+                }
                 Spacer(Modifier.width(12.dp))
             }
-            SectionLabel("Step $stepNumber of $totalSteps")
-            Spacer(Modifier.weight(1f))
+            SectionLabel(if (stepNumber == null) "Compose · $songName" else "Step $stepNumber of $totalSteps", Modifier.weight(1f))
             Text(
                 "Why?",
                 Modifier.clip(CircleShape).clickable(role = Role.Button, onClick = onWhy).padding(horizontal = 10.dp, vertical = 6.dp),
@@ -89,8 +93,10 @@ fun StepScaffold(
             }
             CircleButton(onClick = onSettings, size = 36.dp) { GearIcon() }
         }
-        Spacer(Modifier.height(12.dp))
-        StepProgress(stepNumber, totalSteps)
+        if (stepNumber != null) {
+            Spacer(Modifier.height(12.dp))
+            StepProgress(stepNumber, totalSteps)
+        }
 
         // Scrolling middle
         Column(

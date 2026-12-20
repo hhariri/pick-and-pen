@@ -15,6 +15,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hadihariri.pickandpen.audio.Sound
 import com.hadihariri.pickandpen.flow.FlowViewModel
 import com.hadihariri.pickandpen.flow.Step
+import com.hadihariri.pickandpen.flow.displayName
 import com.hadihariri.pickandpen.settings.Handedness
 import com.hadihariri.pickandpen.theory.diatonicChords
 import com.hadihariri.pickandpen.ui.PickAndPenColours
@@ -37,32 +38,24 @@ fun FlowScreen(
     onOpenNumbers: (() -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    var confirmingStartOver by remember { mutableStateOf(false) }
-    if (confirmingStartOver) {
-        ConfirmDialog(
-            title = "Start a new song?",
-            text = "This clears the song you're working on and goes back to step 1.",
-            confirmLabel = "Start over",
-            keepLabel = "Keep my song",
-            onConfirm = { confirmingStartOver = false; sound.stop(); viewModel.startOver() },
-            onDismiss = { confirmingStartOver = false },
-        )
-    }
+    val library by viewModel.library.collectAsStateWithLifecycle()
+    val songName = library.current?.displayName ?: "New song"
+    val isLoop = state.step == Step.LOOP
 
     StepScaffold(
-        stepNumber = state.stepNumber,
+        stepNumber = state.stepNumber.takeIf { state.step.ordinal < Step.LOOP.ordinal },
         totalSteps = state.totalSteps,
         title = state.step.title,
         subtitle = state.step.subtitle,
-        nextLabel = state.nextLabel,
+        nextLabel = if (isLoop) "Grow it into a song" else state.nextLabel,
         nextEnabled = state.canGoNext,
-        onNext = viewModel::next,
+        onNext = { sound.stop(); viewModel.next() },
         backEnabled = state.canGoBack,
-        onBack = viewModel::back,
+        onBack = { sound.stop(); viewModel.back() },
         onWhy = onOpenCircle,
         onSettings = onOpenSettings,
-        onHome = onHome,
-        onStartOver = { confirmingStartOver = true },
+        onHome = onHome?.let { home -> { sound.stop(); home() } },
+        songName = songName,
     ) {
         when (state.step) {
             Step.FEEL -> FeelStep(
@@ -76,7 +69,6 @@ fun FlowScreen(
                     sound.play(key.diatonicChords().first().chord)
                 },
                 onTempoChanged = viewModel::changeTempo,
-                onStartOver = { confirmingStartOver = true },
             )
             Step.PROGRESSION -> ProgressionStep(
                 song = state.song,
@@ -84,7 +76,14 @@ fun FlowScreen(
                 onProgressionChosen = viewModel::chooseProgression,
                 onOpenNumbers = onOpenNumbers,
             )
-            Step.STRUCTURE -> StructureStep(
+            Step.LOOP -> PlayStep(
+                song = state.song.loopOnly(),
+                sound = sound,
+                handedness = handedness,
+                showNextChord = showNextChord,
+                onOpenSettings = onOpenSettings,
+            )
+            Step.SONG -> StructureStep(
                 song = state.song,
                 sound = sound,
                 onChorusChosen = viewModel::chooseChorus,
@@ -98,7 +97,7 @@ fun FlowScreen(
                 onStyleChosen = viewModel::chooseStyle,
                 onPatternChosen = viewModel::chooseRhythm,
             )
-            Step.PLAY -> PlayStep(
+            Step.PLAY_SONG -> PlayStep(
                 song = state.song,
                 sound = sound,
                 handedness = handedness,

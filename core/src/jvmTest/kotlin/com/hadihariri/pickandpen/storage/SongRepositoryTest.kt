@@ -64,7 +64,7 @@ class SongRepositoryTest {
         val song = library.songs.single()
         assertEquals("Untitled in A minor", song.name)
         assertEquals(song.id, library.currentId)
-        assertEquals(Step.STRUCTURE, song.state.step)
+        assertEquals(Step.RHYTHM, song.state.step) // the old "build the song" step maps to the next step that still exists
         assertEquals(listOf(SectionType.VERSE, SectionType.SOLO), song.state.song.layout.map { it.type })
 
         // Once saved in the new format, it stays a list of one.

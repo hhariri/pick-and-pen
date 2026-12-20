@@ -31,6 +31,13 @@ import com.hadihariri.pickandpen.ui.settings.AboutScreen
 import com.hadihariri.pickandpen.settings.SettingsViewModel
 import com.hadihariri.pickandpen.ui.learn.KEYS_NUMBERS_PAGE
 import kotlinx.serialization.Serializable
+import com.hadihariri.pickandpen.flow.displayName
+import com.hadihariri.pickandpen.ui.songs.SongsScreen
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
+
+@OptIn(ExperimentalTime::class)
+private fun nowMillis() = Clock.System.now().toEpochMilliseconds()
 
 // The app's screens. Each route is a type, so navigating is checked by the compiler:
 // you can't navigate to a screen that doesn't exist or forget an argument.
@@ -38,6 +45,7 @@ import kotlinx.serialization.Serializable
 /** A lesson. With no [page] it opens where you left it and remembers where you get to; with one, it opens there and doesn't. */
 @Serializable data class LessonRoute(val lessonId: String, val page: Int? = null)
 @Serializable object FlowRoute
+@Serializable object SongsRoute
 @Serializable object SettingsRoute
 @Serializable object AboutRoute
 @Serializable object WhyRoute
@@ -68,7 +76,12 @@ fun App(storage: AppStorage) {
         // Which lessons you've finished and where you are in each, so Home knows what's next.
         val progress by storage.learning.progress.collectAsStateWithLifecycle(null)
         val openLesson = { lesson: LearnLesson -> navController.navigate(LessonRoute(lesson.id)) }
-        val openCompose = { navController.navigate(FlowRoute) { popUpTo(HomeRoute) } }
+        val openCompose = { navController.navigate(SongsRoute) { popUpTo(HomeRoute) } }
+        val library by flowViewModel.library.collectAsStateWithLifecycle()
+        val lastDeleted by flowViewModel.lastDeleted.collectAsStateWithLifecycle()
+        // Newest first, so the song you were just playing is at the top.
+        val songs = library.songs.sortedByDescending { it.updatedAt }
+        val carryOn = library.current ?: songs.firstOrNull()
 
         NavHost(navController, startDestination = HomeRoute) {
             composable<HomeRoute> {
@@ -77,6 +90,12 @@ fun App(storage: AppStorage) {
                     onOpenLesson = openLesson,
                     onOpenCompose = openCompose,
                     onOpenSettings = { navController.navigate(SettingsRoute) },
+                    songCount = songs.size,
+                    carryOn = carryOn?.displayName,
+                    onCarryOn = {
+                        carryOn?.let { flowViewModel.openSong(it.id) }
+                        navController.navigate(FlowRoute)
+                    },
                 )
             }
             composable<LessonRoute> { entry ->
@@ -99,6 +118,27 @@ fun App(storage: AppStorage) {
                     onPage = if (route.page == null) { p -> scope.launch { storage.learning.reachPage(lesson.id, p) } } else null,
                 )
             }
+            composable<SongsRoute> {
+                SongsScreen(
+                    songs = songs,
+                    now = remember(library) { nowMillis() },
+                    lastDeleted = lastDeleted,
+                    onBack = { navController.popBackStack() },
+                    onNewSong = {
+                        flowViewModel.createSong()
+                        navController.navigate(FlowRoute)
+                    },
+                    onOpen = { id ->
+                        flowViewModel.openSong(id)
+                        navController.navigate(FlowRoute)
+                    },
+                    onRename = flowViewModel::renameSong,
+                    onCopy = { flowViewModel.copySong(it) },
+                    onDelete = flowViewModel::deleteSong,
+                    onUndoDelete = { flowViewModel.restoreDeleted() },
+                    onUndoGone = flowViewModel::forgetDeleted,
+                )
+            }
             composable<FlowRoute> {
                 FlowScreen(
                     viewModel = flowViewModel,
@@ -108,7 +148,7 @@ fun App(storage: AppStorage) {
                     onOpenSettings = { navController.navigate(SettingsRoute) },
                     onOpenCircle = { navController.navigate(WhyRoute) },
                     onOpenNumbers = { navController.navigate(LessonRoute(Learn.keys.id, KEYS_NUMBERS_PAGE)) },
-                    onHome = { navController.popBackStack(HomeRoute, inclusive = false) },
+                    onHome = { navController.popBackStack() },
                 )
             }
             composable<SettingsRoute> {

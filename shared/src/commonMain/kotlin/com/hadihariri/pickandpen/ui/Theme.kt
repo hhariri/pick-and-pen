@@ -59,6 +59,10 @@ object PickAndPenColours {
     /** A dot whose label is hidden, so its colour doesn't give the answer away. */
     val hiddenNote = Color(0xE6FFFFFF)
     val success = Color(0xFF2FA38A)
+    /** Small coloured lines of text that say where you are, e.g. "Loop · landing on the chord". */
+    val link = Color(0xFFC9D8FF)
+    val danger = Color(0xFFFF8A9B)
+    val snackbar = Color(0xFF2E2752)
 }
 
 /** The colour for a note's job in a chord. UI-only, so it lives here rather than in Interval. */

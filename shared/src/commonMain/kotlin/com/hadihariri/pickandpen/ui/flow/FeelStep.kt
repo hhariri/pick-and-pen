@@ -54,7 +54,6 @@ fun FeelStep(
     onFeelChosen: (Feel) -> Unit,
     onKeyChanged: (Key) -> Unit,
     onTempoChanged: (Int) -> Unit,
-    onStartOver: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         for (row in Feel.entries.chunked(2)) {
@@ -85,13 +84,6 @@ fun FeelStep(
                 TempoStepper(song.tempo, onTempoChanged)
             }
         }
-        Spacer(Modifier.height(18.dp))
-        Text(
-            "Start a new song",
-            Modifier.clip(androidx.compose.foundation.shape.CircleShape).clickable(role = Role.Button, onClick = onStartOver).padding(vertical = 6.dp),
-            style = MaterialTheme.typography.titleMedium,
-            color = PickAndPenColours.subtleText,
-        )
     }
 }
 

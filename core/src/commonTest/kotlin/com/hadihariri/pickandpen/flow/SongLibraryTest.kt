@@ -115,3 +115,29 @@ class SongLibraryTest {
         assertEquals(library.songs.single().id, library.currentId)
     }
 }
+
+class SongSummaryTest {
+    private val day = 24 * 60 * 60 * 1000L
+
+    @Test
+    fun `when it was edited`() {
+        assertEquals("today", SongSummary.whenEdited(0, day - 1))
+        assertEquals("yesterday", SongSummary.whenEdited(0, day))
+        assertEquals("3 days ago", SongSummary.whenEdited(0, 3 * day))
+        assertEquals("2 weeks ago", SongSummary.whenEdited(0, 15 * day))
+    }
+
+    @Test
+    fun `a loop and a song read differently`() {
+        val vm = FlowViewModel(now = { 0 })
+        vm.chooseFeel(Feel.SAD)
+        val verse = StarterProgressions.forFeel(Feel.SAD).first()
+        vm.chooseProgression(verse)
+        vm.changeTempo(70)
+        val loop = vm.library.value.current!!
+        assertEquals("Sad · Am F C G · 70 BPM", SongSummary.detail(loop))
+        assertEquals("Loop · landing on the chord · today", SongSummary.status(loop, 0))
+        vm.chooseChorus(com.hadihariri.pickandpen.song.ChorusSuggestions.forVerse(verse, Feel.SAD).first())
+        assertEquals("Song · 2 parts · 16 bars · yesterday", SongSummary.status(vm.library.value.current!!, day))
+    }
+}
