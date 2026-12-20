@@ -186,9 +186,12 @@ internal fun timelineTitle(song: SongDraft): String {
     return "The song · ${SongSummary.plural(bars, "bar")} · about ${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"
 }
 
-/** The song from start to end, each block as wide as it is long. [playing] lights one block. */
+/**
+ * The song from start to end, each block as wide as it is long. [playing] lights one block, and
+ * [playhead] (0 to 1 through that block) draws a line where the music is now.
+ */
 @Composable
-internal fun SongTimeline(song: SongDraft, playing: Int?, onTap: ((Int) -> Unit)? = null) {
+internal fun SongTimeline(song: SongDraft, playing: Int?, playhead: Float? = null, onTap: ((Int) -> Unit)? = null) {
     val lengths = song.barsPerSection()
     // Short parts still get room for their name.
     val least = (lengths.sum() / 6f).coerceAtLeast(1f)
@@ -196,8 +199,9 @@ internal fun SongTimeline(song: SongDraft, playing: Int?, onTap: ((Int) -> Unit)
         song.order.forEachIndexed { i, entry ->
             val part = song.part(entry.partId) ?: return@forEachIndexed
             val lit = i == playing
+            Box(Modifier.weight(maxOf(lengths[i].toFloat(), least)).fillMaxHeight()) {
             Column(
-                Modifier.weight(maxOf(lengths[i].toFloat(), least)).fillMaxHeight().clip(RoundedCornerShape(10.dp))
+                Modifier.fillMaxWidth().fillMaxHeight().clip(RoundedCornerShape(10.dp))
                     .background(if (lit) PickAndPenColours.accent else partColour(part.type).copy(alpha = 0.55f))
                     .let { if (onTap != null) it.clickable(role = Role.Button) { onTap(i) } else it }
                     .padding(horizontal = 4.dp, vertical = 6.dp),
@@ -206,6 +210,12 @@ internal fun SongTimeline(song: SongDraft, playing: Int?, onTap: ((Int) -> Unit)
                 val colour = if (lit) PickAndPenColours.onAccent else PickAndPenColours.text
                 Text(part.type.label, style = MaterialTheme.typography.labelSmall, color = colour, maxLines = 1)
                 Text("${lengths[i]}", style = MaterialTheme.typography.labelSmall, color = colour.copy(alpha = 0.75f), maxLines = 1)
+            }
+            if (lit && playhead != null) {
+                Box(Modifier.fillMaxWidth(playhead.coerceIn(0.02f, 1f)).fillMaxHeight(), contentAlignment = Alignment.CenterEnd) {
+                    Box(Modifier.width(2.dp).fillMaxHeight().background(PickAndPenColours.onAccent))
+                }
+            }
             }
         }
     }

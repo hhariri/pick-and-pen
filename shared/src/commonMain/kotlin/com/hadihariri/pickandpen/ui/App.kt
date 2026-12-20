@@ -145,7 +145,6 @@ fun App(storage: AppStorage) {
                     viewModel = flowViewModel,
                     sound = sound,
                     handedness = settings.handedness,
-                    showNextChord = settings.showNextChord,
                     aimWindow = settings.aimWindow,
                     onAimWindow = { window -> appScope.launch { storage.settings.setAimWindow(window) } },
                     fillMode = settings.fillMode,

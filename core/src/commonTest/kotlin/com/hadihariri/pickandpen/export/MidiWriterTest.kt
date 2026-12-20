@@ -4,7 +4,10 @@ import com.hadihariri.pickandpen.song.ChorusSuggestions
 import com.hadihariri.pickandpen.song.Feel
 import com.hadihariri.pickandpen.song.PlayStyle
 import com.hadihariri.pickandpen.song.RhythmPatterns
+import com.hadihariri.pickandpen.song.OrderEntry
+import com.hadihariri.pickandpen.song.Part
 import com.hadihariri.pickandpen.song.Section
+import com.hadihariri.pickandpen.song.SectionType
 import com.hadihariri.pickandpen.song.SongDraft
 import com.hadihariri.pickandpen.song.StarterProgressions
 import kotlin.test.Test
@@ -31,7 +34,7 @@ class MidiWriterTest {
     }
 
     /** Reads the file back the way a music app would, so we check the real bytes rather than our own notes. */
-    private class Parsed(val tracks: Int, val division: Int, val noteOns: List<Int>, val noteOffs: List<Int>, val tempo: Int, val markers: List<String>)
+    private class Parsed(val tracks: Int, val division: Int, val noteOns: List<Int>, val noteOffs: List<Int>, val tempo: Int, val markers: List<String>, val markerTicks: List<Int> = emptyList())
 
     private fun parse(bytes: ByteArray): Parsed {
         var pos = 0
@@ -44,18 +47,20 @@ class MidiWriterTest {
         val tracks = u16(); val division = u16()
         val ons = mutableListOf<Int>(); val offs = mutableListOf<Int>(); val markers = mutableListOf<String>()
         var tempo = 0
+        val markerTicks = mutableListOf<Int>()
         repeat(tracks) { track ->
             assertEquals("MTrk", tag())
             val length = u32()
             val end = pos + length
+            var tick = 0
             while (pos < end) {
-                vlq()
+                tick += vlq()
                 val status = u8()
                 when {
                     status == 0xFF -> {
                         val type = u8(); val len = vlq(); val data = bytes.copyOfRange(pos, pos + len); pos += len
                         if (type == 0x51) tempo = ((data[0].toInt() and 0xFF) shl 16) or ((data[1].toInt() and 0xFF) shl 8) or (data[2].toInt() and 0xFF)
-                        if (type == 0x06) markers += data.decodeToString()
+                        if (type == 0x06) { markers += data.decodeToString(); markerTicks += tick }
                     }
                     status and 0xF0 == 0x90 -> { ons += track; pos += 2 }
                     status and 0xF0 == 0x80 -> { offs += track; pos += 2 }
@@ -65,7 +70,7 @@ class MidiWriterTest {
             }
         }
         assertEquals(bytes.size, pos)
-        return Parsed(tracks, division, ons, offs, tempo, markers)
+        return Parsed(tracks, division, ons, offs, tempo, markers, markerTicks)
     }
 
     @Test
@@ -87,5 +92,29 @@ class MidiWriterTest {
         val file = parse(MidiWriter.write(song(PlayStyle.FINGERPICK)))
         assertTrue(file.noteOns.count { it == 1 } > 0)
         assertEquals("pick-and-pen-a-minor-100bpm.mid", MidiWriter.fileName(song()))
+    }
+
+    @Test
+    fun `markers follow the parts and their lengths`() {
+        val loopOnly = song().let { it.copy(parts = it.parts.filter { p -> p.type == SectionType.VERSE }, order = emptyList()) }
+        val verse = loopOnly.parts.single()
+        val chorusChords = ChorusSuggestions.forVerse(verse.progression, Feel.SAD).first()
+        val intro = Part(10, SectionType.INTRO, verse.progression.copy(bars = verse.progression.bars.take(2)), bars = 2)
+        val chorus = Part(11, SectionType.CHORUS, chorusChords, bars = 8)
+        val song = loopOnly.copy(
+            parts = loopOnly.parts + intro + chorus,
+            order = listOf(
+                OrderEntry(intro.id, key = 0),
+                OrderEntry(verse.id, key = 1),
+                OrderEntry(chorus.id, key = 2),
+                OrderEntry(chorus.id, barsOverride = 12, key = 3),
+            ),
+        )
+        val file = parse(MidiWriter.write(song))
+        assertEquals(listOf("Intro", "Verse", "Chorus", "Chorus"), file.markers)
+        val bar = MidiWriter.PPQ * 4
+        assertEquals(listOf(0, 2, 6, 14).map { it * bar }, file.markerTicks)
+        // 2 + 4 + 8 + 12 bars, two bass notes a bar.
+        assertEquals(26 * 2, file.noteOns.count { it == 2 })
     }
 }

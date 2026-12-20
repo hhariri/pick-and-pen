@@ -34,7 +34,6 @@ fun FlowScreen(
     onOpenSettings: () -> Unit,
     onOpenCircle: () -> Unit,
     handedness: Handedness = Handedness.RIGHT,
-    showNextChord: Boolean = false,
     aimWindow: AimWindow = AimWindow.LAST_BEAT,
     onAimWindow: (AimWindow) -> Unit = {},
     fillMode: FillMode = FillMode.BEAT_FOUR,
@@ -115,12 +114,16 @@ fun FlowScreen(
                 onStyleChosen = viewModel::chooseStyle,
                 onPatternChosen = viewModel::chooseRhythm,
             )
-            Step.PLAY_SONG -> PlayStep(
+            Step.PLAY_SONG -> PlaySongStep(
                 song = state.song,
                 sound = sound,
                 handedness = handedness,
-                showNextChord = showNextChord,
+                onPractice = viewModel::choosePractice,
                 onOpenSettings = onOpenSettings,
+                aimWindow = aimWindow,
+                onAimWindow = onAimWindow,
+                fillMode = fillMode,
+                onFillMode = onFillMode,
             )
             Step.EXPORT -> ExportStep(song = state.song)
         }

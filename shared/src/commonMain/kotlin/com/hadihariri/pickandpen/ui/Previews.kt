@@ -97,6 +97,16 @@ fun PlaySongLeftHandedPreview() = PickAndPenTheme {
     FlowScreen(remember { songAtPlay(Feel.BLUESY) }, SilentSound, {}, {}, Handedness.LEFT)
 }
 
+/** The timeline while the song plays: the chorus lit, the playhead partway through it. */
+@Preview(widthDp = 400, heightDp = 160)
+@Composable
+fun TimelinePlayingPreview() = PickAndPenTheme {
+    val song = remember { grownSong().state.value.song }
+    Box(Modifier.background(PickAndPenColours.backdropBottom).padding(20.dp)) {
+        com.hadihariri.pickandpen.ui.flow.SongTimeline(song, playing = 2, playhead = 0.4f)
+    }
+}
+
 @Preview(widthDp = 400, heightDp = 1200)
 @Composable
 fun Step6ExportPreview() = PickAndPenTheme {
