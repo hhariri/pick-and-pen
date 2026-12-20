@@ -5,6 +5,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.tooling.preview.Preview
 import com.hadihariri.pickandpen.audio.SilentSound
 import com.hadihariri.pickandpen.song.ChorusSuggestions
+import com.hadihariri.pickandpen.song.PartSuggestions
+import com.hadihariri.pickandpen.song.SectionType
+import com.hadihariri.pickandpen.ui.flow.AddPartSheet
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.hadihariri.pickandpen.settings.GuitarSound
 import com.hadihariri.pickandpen.settings.Handedness
 import com.hadihariri.pickandpen.settings.Settings
@@ -123,6 +131,43 @@ fun LoopAimPreview() = PickAndPenTheme {
 @Composable
 fun LoopFillPreview() = PickAndPenTheme {
     FlowScreen(remember { songAtRhythm(Feel.SAD, PlayStyle.STRUM).apply { next(); choosePractice(com.hadihariri.pickandpen.song.PracticeIdea.FILL) } }, SilentSound, {}, {})
+}
+
+// ---- Grow it into a song ----
+
+private fun grownSong() = songAtRhythm(Feel.SAD, PlayStyle.STRUM).apply {
+    next() // Your loop
+    next() // Grow it into a song
+    val verse = state.value.song.progression!!
+    val chorus = PartSuggestions.forPart(SectionType.CHORUS, verse, Feel.SAD, true).first()
+    addPart(SectionType.CHORUS, chorus, chorus.bars.size * 2)
+    val intro = PartSuggestions.forPart(SectionType.INTRO, verse, Feel.SAD, true).first()
+    addPart(SectionType.INTRO, intro, intro.bars.size)
+    moveSection(state.value.song.order.lastIndex, 0)
+    val lastChorus = state.value.song.order.last()
+    setBlockBars(lastChorus.key, state.value.song.barsOf(lastChorus) + chorus.bars.size)
+}
+
+@Preview(widthDp = 400, heightDp = 900)
+@Composable
+fun SongLoopOnlyPreview() = PickAndPenTheme {
+    FlowScreen(remember { songAtRhythm(Feel.SAD, PlayStyle.STRUM).apply { next(); next() } }, SilentSound, {}, {})
+}
+
+@Preview(widthDp = 400, heightDp = 1300)
+@Composable
+fun SongGrownPreview() = PickAndPenTheme {
+    FlowScreen(remember { grownSong() }, SilentSound, {}, {})
+}
+
+@Preview(widthDp = 400, heightDp = 1100)
+@Composable
+fun AddPartSheetPreview() = PickAndPenTheme {
+    val flow = remember { songAtRhythm(Feel.SAD, PlayStyle.STRUM) }
+    val song = flow.state.value.song
+    Box(Modifier.background(PickAndPenColours.backdropBottom).padding(top = 20.dp)) {
+        AddPartSheet(song, song.key!!, SilentSound, { _, _, _ -> }, {})
+    }
 }
 
 // ---- Your songs ----

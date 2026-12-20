@@ -42,6 +42,8 @@ fun FlowScreen(
     onHome: (() -> Unit)? = null,
     /** Opens the Keys page that explains I, vi and bVII. Null hides the link. */
     onOpenNumbers: (() -> Unit)? = null,
+    /** Opens the Bars and beats lesson, for "What is a bar?". */
+    onOpenBars: (() -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val library by viewModel.library.collectAsStateWithLifecycle()
@@ -93,13 +95,19 @@ fun FlowScreen(
                 fillMode = fillMode,
                 onFillMode = onFillMode,
             )
-            Step.SONG -> StructureStep(
+            Step.SONG -> SongStep(
                 song = state.song,
                 sound = sound,
-                onChorusChosen = viewModel::chooseChorus,
-                onAddSection = viewModel::addSection,
-                onRemoveSection = viewModel::removeSection,
-                onMoveSection = viewModel::moveSection,
+                actions = SongActions(
+                    addPart = viewModel::addPart,
+                    setPartBars = viewModel::setPartBars,
+                    removePart = viewModel::removePart,
+                    addBlock = viewModel::addBlock,
+                    removeBlock = viewModel::removeSection,
+                    moveBlock = viewModel::moveSection,
+                    setBlockBars = viewModel::setBlockBars,
+                    openBarsLesson = { sound.stop(); onOpenBars?.invoke() },
+                ),
             )
             Step.RHYTHM -> RhythmStep(
                 song = state.song,

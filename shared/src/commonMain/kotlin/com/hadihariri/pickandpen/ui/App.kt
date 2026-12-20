@@ -153,6 +153,7 @@ fun App(storage: AppStorage) {
                     onOpenSettings = { navController.navigate(SettingsRoute) },
                     onOpenCircle = { navController.navigate(WhyRoute) },
                     onOpenNumbers = { navController.navigate(LessonRoute(Learn.keys.id, KEYS_NUMBERS_PAGE)) },
+                    onOpenBars = { navController.navigate(LessonRoute(Learn.bars.id)) },
                     onHome = { navController.popBackStack() },
                 )
             }
