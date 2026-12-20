@@ -10,7 +10,9 @@ enum Route: Hashable {
     case lesson(String)
     /// A lesson opened at one page, e.g. Keys' numbers page from Compose.
     case lessonPage(String, Int)
-    /// The guided flow for writing a song.
+    /// Your songs: where Compose opens.
+    case songs
+    /// The flow for the song that's open.
     case compose
 }
 
@@ -39,7 +41,7 @@ struct ContentView: View {
                                 path.removeLast()
                             },
                             // Compose replaces the lesson, so closing Compose comes back to Home.
-                            onOpenCompose: { path = [.compose] },
+                            onOpenCompose: { path = [.songs] },
                             onPage: { model.reachPage(id, $0) }
                         )
                     case .lessonPage(let id, let page):
@@ -52,8 +54,11 @@ struct ContentView: View {
                             onFinished: { path.removeLast() },
                             onOpenCompose: { path.removeLast() }
                         )
+                    case .songs:
+                        SongsView(onBack: { path.removeLast() }, openFlow: { path.append(.compose) })
                     case .compose:
-                        FlowView(open: { path.append($0) }, onHome: { path.removeAll() })
+                        // Back goes to wherever the flow was opened from: Your songs, or Home's "Carry on".
+                        FlowView(open: { path.append($0) }, onHome: { model.sound.stop(); path.removeLast() })
                     case .settings:
                         SettingsView()
                     case .why:

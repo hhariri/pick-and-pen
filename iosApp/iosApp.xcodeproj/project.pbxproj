@@ -8,6 +8,9 @@
 
 /* Begin PBXBuildFile section */
 		01A39B06C681E06967F30649 /* NeckView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D39480CA4DCE4D776D80E56D /* NeckView.swift */; };
+		B9B1F96C1DA4A390F100FC85 /* SongsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 870575DFDDC93DD0ECCE1146 /* SongsView.swift */; };
+		F5F1D0698499852AA68146E7 /* LoopStepView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2B684F566C9E27F7A30E684 /* LoopStepView.swift */; };
+		92FA871A7A09EEE8CBE93ED9 /* PracticeViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22D238E672910441AAE215FB /* PracticeViews.swift */; };
 		058557BB273AAA24004C7B11 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 058557BA273AAA24004C7B11 /* Assets.xcassets */; };
 		058557D9273AAEEB004C7B11 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 058557D8273AAEEB004C7B11 /* Preview Assets.xcassets */; };
 		19BC0995ACC2ACCD14E8D5AE /* ChordsPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 981B84990BF6E66C6D1876CB /* ChordsPages.swift */; };
@@ -25,8 +28,8 @@
 		A7C02F1F5C65E80561155EA9 /* WheelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8AB78F04D70702F3ECA8A30 /* WheelView.swift */; };
 		A7C3E91F4B2D6058E1F0A001 /* KeysPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C3E91F4B2D6058E1F0A002 /* KeysPages.swift */; };
 		B8D4FA204C3E7169F2A1B001 /* BarsPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8D4FA204C3E7169F2A1B002 /* BarsPages.swift */; };
-		BD017DDE7A65643932E0BE2E /* StructureStepView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59F464CCD3AFA10DB10CB5FA /* StructureStepView.swift */; };
-		BEFD4C70CACEE9EBBE279AD0 /* PlayStepView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2E3C45801F62C28880B16C5 /* PlayStepView.swift */; };
+		BD017DDE7A65643932E0BE2E /* SongStepView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59F464CCD3AFA10DB10CB5FA /* SongStepView.swift */; };
+		BEFD4C70CACEE9EBBE279AD0 /* PlaySongStepView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2E3C45801F62C28880B16C5 /* PlaySongStepView.swift */; };
 		C07A0095D0AE5619163B96D9 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB63C3E1E31F726006524D30 /* HomeView.swift */; };
 		C24299D89D285E985C089C0F /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 344231C687A1F4BDC84AE838 /* SettingsView.swift */; };
 		C30B44BF31C1F224D05788B8 /* WhyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29B47F948314DD55D3A48615 /* WhyView.swift */; };
@@ -48,7 +51,7 @@
 		344231C687A1F4BDC84AE838 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		4A93315520DA89177373A8D0 /* LessonView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonView.swift; sourceTree = "<group>"; };
 		56DA0B1D3F23A8F68D157193 /* LessonParts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonParts.swift; sourceTree = "<group>"; };
-		59F464CCD3AFA10DB10CB5FA /* StructureStepView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StructureStepView.swift; sourceTree = "<group>"; };
+		59F464CCD3AFA10DB10CB5FA /* SongStepView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SongStepView.swift; sourceTree = "<group>"; };
 		7555FF7B242A565900829871 /* PickAndPen.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PickAndPen.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		7555FF82242A565900829871 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		7555FF8C242A565B00829871 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -62,10 +65,13 @@
 		B8AB78F04D70702F3ECA8A30 /* WheelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WheelView.swift; sourceTree = "<group>"; };
 		B8D4FA204C3E7169F2A1B002 /* BarsPages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BarsPages.swift; sourceTree = "<group>"; };
 		BFA0CB711AB4EE3853E589D4 /* FlowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowView.swift; sourceTree = "<group>"; };
-		C2E3C45801F62C28880B16C5 /* PlayStepView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayStepView.swift; sourceTree = "<group>"; };
+		C2E3C45801F62C28880B16C5 /* PlaySongStepView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaySongStepView.swift; sourceTree = "<group>"; };
 		C9E50B315D4F827A03B2C002 /* AboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutView.swift; sourceTree = "<group>"; };
 		CEE0D664FE8F96F412EB8903 /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
 		D39480CA4DCE4D776D80E56D /* NeckView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NeckView.swift; sourceTree = "<group>"; };
+		870575DFDDC93DD0ECCE1146 /* SongsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SongsView.swift; sourceTree = "<group>"; };
+		C2B684F566C9E27F7A30E684 /* LoopStepView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoopStepView.swift; sourceTree = "<group>"; };
+		22D238E672910441AAE215FB /* PracticeViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PracticeViews.swift; sourceTree = "<group>"; };
 		EEC8933E35248BC58D44AB0C /* ChordChartView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChordChartView.swift; sourceTree = "<group>"; };
 		F6AEFB1E9C36EC0CD513E488 /* ExportStepView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportStepView.swift; sourceTree = "<group>"; };
 		FB63C3E1E31F726006524D30 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
@@ -126,9 +132,9 @@
 				BFA0CB711AB4EE3853E589D4 /* FlowView.swift */,
 				9053DB5F67404ECA810EEF76 /* FeelStepView.swift */,
 				A430645988AD5528CC48F8E5 /* ProgressionStepView.swift */,
-				59F464CCD3AFA10DB10CB5FA /* StructureStepView.swift */,
+				59F464CCD3AFA10DB10CB5FA /* SongStepView.swift */,
 				017F33D35FED7B1E20BC36E2 /* RhythmStepView.swift */,
-				C2E3C45801F62C28880B16C5 /* PlayStepView.swift */,
+				C2E3C45801F62C28880B16C5 /* PlaySongStepView.swift */,
 				F6AEFB1E9C36EC0CD513E488 /* ExportStepView.swift */,
 				B8AB78F04D70702F3ECA8A30 /* WheelView.swift */,
 				29B47F948314DD55D3A48615 /* WhyView.swift */,
@@ -138,6 +144,9 @@
 				4A93315520DA89177373A8D0 /* LessonView.swift */,
 				56DA0B1D3F23A8F68D157193 /* LessonParts.swift */,
 				D39480CA4DCE4D776D80E56D /* NeckView.swift */,
+				870575DFDDC93DD0ECCE1146 /* SongsView.swift */,
+				C2B684F566C9E27F7A30E684 /* LoopStepView.swift */,
+				22D238E672910441AAE215FB /* PracticeViews.swift */,
 				EEC8933E35248BC58D44AB0C /* ChordChartView.swift */,
 				05A0D9D00D0DD2931CF194DC /* IntervalsPages.swift */,
 				981B84990BF6E66C6D1876CB /* ChordsPages.swift */,
@@ -259,9 +268,9 @@
 				64F930AC955264572B00E8BF /* FlowView.swift in Sources */,
 				33FA424C7EAEF31C25C2EBCF /* FeelStepView.swift in Sources */,
 				9F4B0ED2A2E122B90879AD81 /* ProgressionStepView.swift in Sources */,
-				BD017DDE7A65643932E0BE2E /* StructureStepView.swift in Sources */,
+				BD017DDE7A65643932E0BE2E /* SongStepView.swift in Sources */,
 				A2A34C7671D9C0B5F4428A7F /* RhythmStepView.swift in Sources */,
-				BEFD4C70CACEE9EBBE279AD0 /* PlayStepView.swift in Sources */,
+				BEFD4C70CACEE9EBBE279AD0 /* PlaySongStepView.swift in Sources */,
 				1E0413F474819E229F0D725C /* ExportStepView.swift in Sources */,
 				A7C02F1F5C65E80561155EA9 /* WheelView.swift in Sources */,
 				C30B44BF31C1F224D05788B8 /* WhyView.swift in Sources */,
@@ -271,6 +280,9 @@
 				5BD4180831B4BE3D2D75EF40 /* LessonView.swift in Sources */,
 				78A0FA8F616160DC6A4584A8 /* LessonParts.swift in Sources */,
 				01A39B06C681E06967F30649 /* NeckView.swift in Sources */,
+				B9B1F96C1DA4A390F100FC85 /* SongsView.swift in Sources */,
+				F5F1D0698499852AA68146E7 /* LoopStepView.swift in Sources */,
+				92FA871A7A09EEE8CBE93ED9 /* PracticeViews.swift in Sources */,
 				5CCC2728FA058534E9276565 /* ChordChartView.swift in Sources */,
 				F0FFE66FFF6E2394F44471A5 /* IntervalsPages.swift in Sources */,
 				19BC0995ACC2ACCD14E8D5AE /* ChordsPages.swift in Sources */,

@@ -44,6 +44,12 @@ enum Stage {
     /// A plain note with no job yet, e.g. the note names on the first Intervals page.
     static let hiddenNote = Color(hex: 0xE6FFFFFF)
     static let success = Color(hex: 0xFF2FA38A)
+    /// Links and the small status lines under songs.
+    static let link = Color(hex: 0xFFC9D8FF)
+    /// Delete, and other things you can't take back (or can only undo for a moment).
+    static let danger = Color(hex: 0xFFFF8A9B)
+    /// The Undo bar.
+    static let snackbar = Color(hex: 0xFF2E2752)
 
     /// The colour for a distance label ("R", "3", "b3", "5", "b7" or "8"), and the text colour on top of it.
     static func colours(forLabel label: String) -> (Color, Color) {

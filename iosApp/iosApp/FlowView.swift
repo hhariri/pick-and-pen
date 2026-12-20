@@ -1,11 +1,12 @@
 import SwiftUI
 import PickAndPenCore
 
-/// The guided flow: one template for every step (header, progress bars, title, Back and Next),
-/// with the current step's own content in the middle.
+/// The flow: one template for every step (header, title, Back and Next), with the current step's
+/// own content in the middle. The first four steps are guided and show progress bars; from Your loop
+/// on, the header names the song instead.
 ///
-///   STEP 1 OF 6                Why?  (cog)
-///   ▬▬ ▬▬ ▬▬ ▬▬ ▬▬ ▬▬
+///   (x) STEP 1 OF 4            Why?  (cog)        (<) COMPOSE · UNTITLED IN A MINOR   Why? (cog)
+///   ▬▬ ▬▬ ▬▬ ▬▬
 ///   Big title
 ///   One-line explanation
 ///   ...the step's own content...
@@ -13,9 +14,8 @@ import PickAndPenCore
 struct FlowView: View {
     @EnvironmentObject private var model: AppModel
     let open: (Route) -> Void
-    /// Back to Home. Nil hides the close button (e.g. in previews).
+    /// Back to Your songs (or Home). Nil hides the close button (e.g. in previews).
     var onHome: (() -> Void)? = nil
-    @State private var confirmingStartOver = false
 
     var body: some View {
         let state = model.state
@@ -42,7 +42,6 @@ struct FlowView: View {
         .stageBackground()
         .toolbar(.hidden, for: .navigationBar)
         .animation(.easeInOut(duration: 0.2), value: state.step)
-        .startOverAlert(isPresented: $confirmingStartOver) { model.sound.stop(); model.flow.startOver() }
     }
 
     @ViewBuilder
@@ -50,39 +49,44 @@ struct FlowView: View {
         switch step {
         case Step.feel: FeelStepView()
         case Step.progression: ProgressionStepView(onOpenNumbers: { open(.lessonPage("keys", keysNumbersPage)) })
-        case Step.structure: StructureStepView()
         case Step.rhythm: RhythmStepView()
-        case Step.play: PlayStepView(openSettings: { open(.settings) })
+        case Step.loop: LoopStepView(openSettings: { open(.settings) })
+        case Step.song: SongStepView(openBarsLesson: { open(.lessonPage("bars", 0)) })
+        case Step.playSong: PlaySongStepView(openSettings: { open(.settings) })
         default: ExportStepView()
         }
     }
 
     private func header(_ state: FlowState) -> some View {
-        VStack(spacing: 12) {
+        let guided = state.step.guided
+        return VStack(spacing: 12) {
             HStack {
                 if let onHome {
-                    CircleButton(symbol: "xmark", size: 36, action: onHome)
-                        .accessibilityLabel("Back to Home")
+                    CircleButton(symbol: guided ? "xmark" : "chevron.left", size: 36) { onHome() }
+                        .accessibilityLabel("Your songs")
                         .padding(.trailing, 6)
                 }
-                SectionLabel("Step \(state.stepNumber) of \(state.totalSteps)")
+                if guided {
+                    SectionLabel("Step \(state.stepNumber) of \(state.totalSteps)")
+                } else {
+                    SectionLabel("Compose · \(model.songName)").lineLimit(1)
+                }
                 Spacer()
                 Button("Why?") { open(.why) }
                     .font(AppFont.titleMedium)
                     .foregroundStyle(Stage.subtleText)
                     .padding(.horizontal, 10)
-                CircleButton(symbol: "arrow.counterclockwise", size: 36) { confirmingStartOver = true }
-                    .accessibilityLabel("Start a new song")
-                    .padding(.trailing, 8)
                 CircleButton(symbol: "gearshape", size: 36) { open(.settings) }
                     .accessibilityLabel("Settings")
             }
-            // One little bar per step; the ones you've reached are lit.
-            HStack(spacing: 5) {
-                ForEach(0..<Int(state.totalSteps), id: \.self) { i in
-                    Capsule()
-                        .fill(i < Int(state.stepNumber) ? Stage.accent : Stage.faint)
-                        .frame(height: 4)
+            if guided {
+                // One little bar per guided step; the ones you've reached are lit.
+                HStack(spacing: 5) {
+                    ForEach(0..<Int(state.totalSteps), id: \.self) { i in
+                        Capsule()
+                            .fill(i < Int(state.stepNumber) ? Stage.accent : Stage.faint)
+                            .frame(height: 4)
+                    }
                 }
             }
         }
@@ -91,15 +95,17 @@ struct FlowView: View {
 
     private func footer(_ state: FlowState) -> some View {
         HStack(spacing: 8) {
-            Button("Back") { model.flow.back() }
+            Button("Back") { model.sound.stop(); model.flow.back() }
                 .font(AppFont.label)
                 .foregroundStyle(state.canGoBack ? Stage.subtleText : Stage.disabledText)
                 .disabled(!state.canGoBack)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 14)
-            if let next = state.nextLabel {
+            // Your loop could be where you stay; growing it into a song is the next thing, not the last.
+            if let next = state.step == Step.loop ? "Grow it into a song" : state.nextLabel {
                 PrimaryButton(title: "\(next)  →", enabled: state.canGoNext) {
                     Haptics.pick()
+                    model.sound.stop()
                     model.flow.next()
                 }
             } else {
@@ -115,17 +121,5 @@ struct FlowView_Previews: PreviewProvider {
         NavigationStack { FlowView(open: { _ in }) }
             .environmentObject(AppModel.preview)
             .preferredColorScheme(.dark)
-    }
-}
-
-extension View {
-    /// Asks before throwing the current song away. "Keep my song" leaves everything as it is.
-    func startOverAlert(isPresented: Binding<Bool>, onConfirm: @escaping () -> Void) -> some View {
-        alert("Start a new song?", isPresented: isPresented) {
-            Button("Start over", role: .destructive, action: onConfirm)
-            Button("Keep my song", role: .cancel) {}
-        } message: {
-            Text("This clears the song you're working on and goes back to step 1.")
-        }
     }
 }

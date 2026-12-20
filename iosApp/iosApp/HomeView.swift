@@ -41,14 +41,9 @@ struct HomeView: View {
                 )
                 skillRow(
                     SkillCard(symbol: "chart.bar", title: "Scales", blurb: "Where the good notes live", colour: Stage.third),
-                    SkillCard(symbol: "music.note.list", title: "Compose", blurb: "Put what you know into a real song", colour: Stage.fifth,
-                              status: PickAndPenCore.Progress.companion.COMPOSE_STATUS) { open(.compose) }
-
-                )
-                HStack(alignment: .top, spacing: 10) {
                     SkillCard(symbol: "arrow.up.right", title: "Bends", blurb: "Hit the right pitch every time", colour: Stage.flatSeventh)
-                    Color.clear.frame(maxWidth: .infinity)
-                }
+                )
+                composeCard
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 16)
@@ -60,6 +55,45 @@ struct HomeView: View {
     private func card(_ lesson: LearnLesson, symbol: String, colour: Color, progress: PickAndPenCore.Progress) -> SkillCard {
         SkillCard(symbol: symbol, title: lesson.title, blurb: lesson.subtitle, colour: colour,
                   status: progress.status(lesson: lesson), done: progress.isDone(lesson: lesson)) { open(.lesson(lesson.id)) }
+    }
+
+    /// Compose gets a whole row: carry on with your last song, or see them all.
+    private var composeCard: some View {
+        let count = model.library.songs.count
+        let current = model.library.current
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 10) {
+                Image(systemName: "music.note.list")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 32, height: 32)
+                    .background(Stage.fifth, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                Text("Compose").font(AppFont.titleMedium).foregroundStyle(Stage.text)
+            }
+            Text("Loop some chords, play over them, and grow it into a song.")
+                .font(AppFont.bodySmall).foregroundStyle(Stage.subtleText)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.bottom, 4)
+            if let current {
+                PrimaryButton(title: "Carry on: \(ComposeHelp.shared.displayName(song: current))") {
+                    model.flow.openSong(id: current.id)
+                    open(.compose)
+                }
+                Button { open(.songs) } label: {
+                    Text("Your songs (\(count))")
+                        .font(AppFont.label).foregroundStyle(Stage.text)
+                        .frame(maxWidth: .infinity, minHeight: 52)
+                        .overlay(Capsule().strokeBorder(Stage.glassBorder))
+                }
+                .buttonStyle(.plain)
+            } else {
+                PrimaryButton(title: count == 0 ? "Start a song" : "Your songs (\(count))") { open(.songs) }
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Stage.glass, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Stage.glassBorder))
     }
 
     /// The first time: what the app is for, and one clear place to start.
@@ -76,7 +110,7 @@ struct HomeView: View {
             PrimaryButton(title: "Start with \(first.title)") { open(.lesson(first.id)) }
                 .frame(width: 220)
                 .padding(.top, 4)
-            Button { open(.compose) } label: {
+            Button { open(.songs) } label: {
                 Text(PickAndPenCore.Progress.companion.JUMP_TO_COMPOSE).font(AppFont.bodyMedium).underline()
                     .foregroundStyle(Stage.text.opacity(0.9))
             }
@@ -95,7 +129,7 @@ struct HomeView: View {
     private func continueBar(_ progress: PickAndPenCore.Progress) -> some View {
         let lesson = progress.current
         return Button {
-            if let lesson { open(.lesson(lesson.id)) } else { open(.compose) }
+            if let lesson { open(.lesson(lesson.id)) } else { open(.songs) }
         } label: {
             HStack(spacing: 12) {
                 Image(systemName: "play.fill").font(.system(size: 14, weight: .bold))

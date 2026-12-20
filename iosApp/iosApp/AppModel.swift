@@ -26,8 +26,14 @@ final class AppModel: ObservableObject {
     @Published private(set) var loop: LoopInfo?
     /// The bar that's sounding right now (counting from 0), while something loops.
     @Published private(set) var playingBar: Int?
-    /// True in the last beat of each bar, when the Play step shows the next chord's notes.
+    /// The beat of the bar that's sounding (0 to 3), while something loops.
+    @Published private(set) var playingBeat: Int?
+    /// True in the last beat of each bar, when Aim for the next shows the next chord's notes.
     @Published private(set) var inLastBeat = false
+    /// Your songs, and which one is open.
+    @Published private(set) var library: SongLibrary
+    /// The song you just deleted, while Undo can still bring it back.
+    @Published private(set) var lastDeleted: SavedSong?
     /// Which lessons you've finished and the page you were on in each. Home uses it for "Continue".
     @Published private(set) var progress = PickAndPenCore.Progress(done: [], pages: [:])
 
@@ -37,9 +43,12 @@ final class AppModel: ObservableObject {
     init() {
         state = app.currentFlow()
         settings = app.currentSettings()
+        library = app.currentLibrary()
         watches.append(app.watchFlow { [weak self] in self?.state = $0 })
         watches.append(app.watchSettings { [weak self] in self?.settings = $0 })
         watches.append(app.watchProgress { [weak self] in self?.progress = $0 })
+        watches.append(app.watchLibrary { [weak self] in self?.library = $0 })
+        watches.append(app.watchLastDeleted { [weak self] in self?.lastDeleted = $0 })
         watches.append(app.watchLoop { [weak self] in
             self?.loop = $0
             self?.updatePlayingBar()
@@ -56,6 +65,9 @@ final class AppModel: ObservableObject {
 
     var song: SongDraft { state.song }
 
+    /// The open song's name, e.g. "Untitled in A minor".
+    var songName: String { library.current.map { ComposeHelp.shared.displayName(song: $0) } ?? "New song" }
+
     /// Remembers the page you're on in a lesson.
     func reachPage(_ lessonId: String, _ page: Int) { app.reachPage(lessonId: lessonId, page: Int32(page)) }
 
@@ -69,6 +81,8 @@ final class AppModel: ObservableObject {
     private func updatePlayingBar() {
         let bar = loop.map { Int($0.currentBar()) }
         if bar != playingBar { playingBar = bar }
+        let beat = loop.map { Int($0.currentBeat(beats: 4)) }
+        if beat != playingBeat { playingBeat = beat }
         let last = loop?.inLastBeat(beats: 4) ?? false
         if last != inLastBeat { inLastBeat = last }
     }
