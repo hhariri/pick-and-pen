@@ -58,7 +58,8 @@ struct FlowView: View {
     }
 
     private func header(_ state: FlowState) -> some View {
-        let guided = state.step.guided
+        // Steps before Your loop show where you are in the steps; from Your loop on, the header names the song.
+        let guided = state.step.ordinal < Step.loop.ordinal
         return VStack(spacing: 12) {
             HStack {
                 if let onHome {
