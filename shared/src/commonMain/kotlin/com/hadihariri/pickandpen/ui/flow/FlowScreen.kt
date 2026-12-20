@@ -16,6 +16,7 @@ import com.hadihariri.pickandpen.audio.Sound
 import com.hadihariri.pickandpen.flow.FlowViewModel
 import com.hadihariri.pickandpen.flow.Step
 import com.hadihariri.pickandpen.settings.AimWindow
+import com.hadihariri.pickandpen.settings.FillMode
 import com.hadihariri.pickandpen.flow.displayName
 import com.hadihariri.pickandpen.settings.Handedness
 import com.hadihariri.pickandpen.theory.diatonicChords
@@ -36,6 +37,8 @@ fun FlowScreen(
     showNextChord: Boolean = false,
     aimWindow: AimWindow = AimWindow.LAST_BEAT,
     onAimWindow: (AimWindow) -> Unit = {},
+    fillMode: FillMode = FillMode.BEAT_FOUR,
+    onFillMode: (FillMode) -> Unit = {},
     onHome: (() -> Unit)? = null,
     /** Opens the Keys page that explains I, vi and bVII. Null hides the link. */
     onOpenNumbers: (() -> Unit)? = null,
@@ -87,6 +90,8 @@ fun FlowScreen(
                 onOpenSettings = onOpenSettings,
                 aimWindow = aimWindow,
                 onAimWindow = onAimWindow,
+                fillMode = fillMode,
+                onFillMode = onFillMode,
             )
             Step.SONG -> StructureStep(
                 song = state.song,

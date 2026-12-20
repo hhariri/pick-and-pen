@@ -1,5 +1,6 @@
 package com.hadihariri.pickandpen.audio
 
+import com.hadihariri.pickandpen.settings.FillMode
 import com.hadihariri.pickandpen.song.PatternEvent
 import com.hadihariri.pickandpen.song.RhythmPattern
 import com.hadihariri.pickandpen.song.RhythmPatterns
@@ -40,6 +41,8 @@ object LoopRenderer {
         chords: List<Chord>,
         tempo: Int,
         pattern: RhythmPattern = RhythmPatterns.RING,
+        /** Where the backing drops out to leave room for a fill, or null to play every beat. */
+        gap: FillMode? = null,
     ): ShortArray {
         val rate = instrument.sampleRate
         val barSamples = (rate * barMillis(tempo) / 1000).toInt()
@@ -53,7 +56,18 @@ object LoopRenderer {
         val strings = List(STRINGS) { mutableListOf<Hit>() }
         chords.forEachIndexed { bar, chord ->
             val voicing = chord.voicing
+            // Where this bar goes quiet, if it does: every string is damped there, and nothing plays after it.
+            val quietFrom = when {
+                gap == FillMode.BEAT_FOUR -> TICKS_PER_BAR * 3 / BEATS_PER_BAR
+                gap == FillMode.FOURTH_BAR && bar % 4 == 3 -> 0
+                else -> null
+            }
+            if (quietFrom != null) {
+                val at = bar * barSamples + (quietFrom * samplesPerTick).toInt()
+                strings.forEach { it += Hit(at, voicing[0], 0f) }
+            }
             for (event in pattern.events) {
+                if (quietFrom != null && event.tick >= quietFrom) continue
                 val at = (bar * barSamples + (event.tick * samplesPerTick).toInt() + random.nextInt(-jitter, jitter + 1))
                     .coerceAtLeast(0)
                 val gain = event.gain * (0.9f + random.nextFloat() * 0.2f)
@@ -82,6 +96,7 @@ object LoopRenderer {
             hits.forEachIndexed { i, hit ->
                 // Softer hits get a darker version of the note. Gains are rounded to tenths so we only
                 // make a handful of versions of each note.
+                if (hit.gain == 0f) return@forEachIndexed // a damped string: it only stops the note before
                 val level = (hit.gain * 10).toInt().coerceIn(1, 10)
                 val sound = cache.getOrPut(hit.midi to level) { instrument.note(hit.midi).darkened(level / 10f) }
                 // The next note on this string; after the last one, wrap round to the first (it's a loop).

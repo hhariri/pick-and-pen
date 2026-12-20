@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import com.hadihariri.pickandpen.settings.FillMode
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 
@@ -47,6 +48,8 @@ interface Sound {
     /** Strums exactly these MIDI notes, low to high, e.g. a chord shape from a lesson. */
     fun strum(midiNotes: List<Int>)
     fun loop(chords: List<Chord>, tempo: Int, pattern: RhythmPattern = RhythmPatterns.RING)
+    /** Like [loop], but the backing drops out where [gap] says, to leave room for a fill. */
+    fun loopWithGap(chords: List<Chord>, tempo: Int, pattern: RhythmPattern, gap: FillMode?) = loop(chords, tempo, pattern)
     fun stop()
 }
 
@@ -119,9 +122,11 @@ class ChordSound(private val files: SampleFiles) : Sound {
     override fun click(accent: Boolean) = clickPlayer.play(if (accent) Click.accent else Click.normal, Click.SAMPLE_RATE)
 
     /** Loops [chords], one per bar, at [tempo] until [stop] or another play. */
-    override fun loop(chords: List<Chord>, tempo: Int, pattern: RhythmPattern) = replacePending {
+    override fun loop(chords: List<Chord>, tempo: Int, pattern: RhythmPattern) = loopWithGap(chords, tempo, pattern, null)
+
+    override fun loopWithGap(chords: List<Chord>, tempo: Int, pattern: RhythmPattern, gap: FillMode?) = replacePending {
         val current = instrument
-        val samples = LoopRenderer.render(current, chords, tempo, pattern)
+        val samples = LoopRenderer.render(current, chords, tempo, pattern, gap)
         player.loop(samples, current.sampleRate)
         _looping.value = LoopInfo(chords.size, LoopRenderer.barMillis(tempo), TimeSource.Monotonic.markNow())
     }

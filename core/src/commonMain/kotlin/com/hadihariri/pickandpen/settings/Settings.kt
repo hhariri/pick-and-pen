@@ -50,6 +50,12 @@ enum class AimWindow(val label: String) {
     LAST_BAR("last bar"),
 }
 
+/** On Your loop's Fill the gap, where the backing drops out to leave room for a fill. */
+enum class FillMode(val label: String) {
+    BEAT_FOUR("beat 4"),
+    FOURTH_BAR("every 4th bar"),
+}
+
 /** Every setting in one place. Add a field here when a new setting comes along. */
 data class Settings(
     val handedness: Handedness = Handedness.RIGHT,
@@ -59,6 +65,8 @@ data class Settings(
     val showNextChord: Boolean = false,
     /** Aim for the next: show the next chord in the last beat before a change, or the whole last bar. */
     val aimWindow: AimWindow = AimWindow.LAST_BEAT,
+    /** Fill the gap: leave beat 4 of every bar empty, or the whole of every 4th bar. */
+    val fillMode: FillMode = FillMode.BEAT_FOUR,
 )
 
 /**
@@ -79,6 +87,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
             playbackSpeed = prefs[PLAYBACK_SPEED]?.let { saved -> PlaybackSpeed.entries.firstOrNull { it.name == saved } }
                 ?: PlaybackSpeed.NORMAL,
             showNextChord = prefs[SHOW_NEXT_CHORD] ?: false,
+            fillMode = prefs[FILL_MODE]?.let { saved -> FillMode.entries.firstOrNull { it.name == saved } } ?: FillMode.BEAT_FOUR,
             aimWindow = prefs[AIM_WINDOW]?.let { saved -> AimWindow.entries.firstOrNull { it.name == saved } } ?: AimWindow.LAST_BEAT,
         )
     }
@@ -103,7 +112,12 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { it[AIM_WINDOW] = window.name }
     }
 
+    suspend fun setFillMode(mode: FillMode) {
+        dataStore.edit { it[FILL_MODE] = mode.name }
+    }
+
     private companion object {
+        val FILL_MODE = stringPreferencesKey("fill_mode")
         val AIM_WINDOW = stringPreferencesKey("aim_window")
         val HANDEDNESS = stringPreferencesKey("handedness")
         val GUITAR_SOUND = stringPreferencesKey("guitar_sound")

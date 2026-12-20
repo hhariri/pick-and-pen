@@ -148,6 +148,8 @@ fun App(storage: AppStorage) {
                     showNextChord = settings.showNextChord,
                     aimWindow = settings.aimWindow,
                     onAimWindow = { window -> appScope.launch { storage.settings.setAimWindow(window) } },
+                    fillMode = settings.fillMode,
+                    onFillMode = { mode -> appScope.launch { storage.settings.setFillMode(mode) } },
                     onOpenSettings = { navController.navigate(SettingsRoute) },
                     onOpenCircle = { navController.navigate(WhyRoute) },
                     onOpenNumbers = { navController.navigate(LessonRoute(Learn.keys.id, KEYS_NUMBERS_PAGE)) },

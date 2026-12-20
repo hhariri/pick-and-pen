@@ -22,6 +22,9 @@ class SettingsRepositoryTest {
         assertEquals(AimWindow.LAST_BEAT, repo.settings.first().aimWindow)
         repo.setAimWindow(AimWindow.LAST_BAR)
         assertEquals(AimWindow.LAST_BAR, repo.settings.first().aimWindow)
+        assertEquals(FillMode.BEAT_FOUR, repo.settings.first().fillMode)
+        repo.setFillMode(FillMode.FOURTH_BAR)
+        assertEquals(FillMode.FOURTH_BAR, repo.settings.first().fillMode)
         file.delete()
         Unit
     }

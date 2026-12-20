@@ -37,6 +37,10 @@ class SettingsViewModel(private val repository: SettingsRepository) : ViewModel(
         viewModelScope.launch { repository.setAimWindow(window) }
     }
 
+    fun setFillMode(mode: FillMode) {
+        viewModelScope.launch { repository.setFillMode(mode) }
+    }
+
     fun setShowNextChord(show: Boolean) {
         viewModelScope.launch { repository.setShowNextChord(show) }
     }

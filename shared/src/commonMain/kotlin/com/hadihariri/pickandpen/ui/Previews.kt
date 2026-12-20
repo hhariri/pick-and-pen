@@ -119,6 +119,12 @@ fun LoopAimPreview() = PickAndPenTheme {
     FlowScreen(remember { songAtRhythm(Feel.SAD, PlayStyle.STRUM).apply { next(); choosePractice(com.hadihariri.pickandpen.song.PracticeIdea.AIM) } }, SilentSound, {}, {})
 }
 
+@Preview(widthDp = 400, heightDp = 1300)
+@Composable
+fun LoopFillPreview() = PickAndPenTheme {
+    FlowScreen(remember { songAtRhythm(Feel.SAD, PlayStyle.STRUM).apply { next(); choosePractice(com.hadihariri.pickandpen.song.PracticeIdea.FILL) } }, SilentSound, {}, {})
+}
+
 // ---- Your songs ----
 
 private fun songsLibrary() = flowAt {

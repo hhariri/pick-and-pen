@@ -38,6 +38,10 @@ import com.hadihariri.pickandpen.flow.Ring
 import com.hadihariri.pickandpen.flow.ChordChange
 import com.hadihariri.pickandpen.audio.LoopInfo
 import com.hadihariri.pickandpen.settings.AimWindow
+import com.hadihariri.pickandpen.settings.FillMode
+import com.hadihariri.pickandpen.song.Fills
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.withFrameMillis
 import com.hadihariri.pickandpen.settings.Handedness
@@ -66,6 +70,8 @@ fun LoopStep(
     onOpenSettings: () -> Unit,
     aimWindow: AimWindow = AimWindow.LAST_BEAT,
     onAimWindow: (AimWindow) -> Unit = {},
+    fillMode: FillMode = FillMode.BEAT_FOUR,
+    onFillMode: (FillMode) -> Unit = {},
 ) {
     val key = song.key ?: return
     val loop = remember(song) { song.loopOnly() }
@@ -82,7 +88,11 @@ fun LoopStep(
 
     val idea = song.practice
     val aimingAt = ChordChange.aimingAt(chords, bar, inLastBeat = beat == 3, window = aimWindow, playing = isPlaying)
-    val play = { sound.loop(chords, song.tempo, song.rhythm) }
+    // Fill the gap leaves room in the backing; the other ideas play every beat.
+    val gap = fillMode.takeIf { idea == PracticeIdea.FILL }
+    val play = { sound.loopWithGap(chords, song.tempo, song.rhythm, gap) }
+    // Switching idea or fill mode while it plays: start again with the new backing.
+    LaunchedEffect(gap) { if (started) play() }
 
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         LoopPlayer(
@@ -94,7 +104,11 @@ fun LoopStep(
             onToggle = {
                 if (isPlaying) { started = false; sound.stop() } else { started = true; play() }
             },
-            beats = if (idea == PracticeIdea.AIM) { { BeatStrip(beat, labels = listOf("1", "2", "3", "4"), trailing = chords[(bar + 1) % chords.size].shortSymbol + " next", emphasise = 3.takeIf { aimWindow == AimWindow.LAST_BEAT }) } } else null,
+            beats = when (idea) {
+                PracticeIdea.AIM -> { { BeatStrip(beat, labels = listOf("1", "2", "3", "4"), trailing = chords[(bar + 1) % chords.size].shortSymbol + " next", emphasise = 3.takeIf { aimWindow == AimWindow.LAST_BEAT }) } }
+                PracticeIdea.FILL -> { { FillStrip(fillMode, bar, beat) } }
+                PracticeIdea.LAND -> null
+            },
         )
 
         SectionLabel("Try this")
@@ -111,6 +125,8 @@ fun LoopStep(
             onOpenSettings = onOpenSettings,
             aimWindow = aimWindow,
             onAimWindow = onAimWindow,
+            fillMode = fillMode,
+            onFillMode = onFillMode,
         )
 
         idea.next?.let { next ->
@@ -207,17 +223,29 @@ internal fun PracticeNeck(
     onOpenSettings: () -> Unit,
     aimWindow: AimWindow,
     onAimWindow: (AimWindow) -> Unit,
+    fillMode: FillMode = FillMode.BEAT_FOUR,
+    onFillMode: (FillMode) -> Unit = {},
 ) {
     var choice by rememberSaveable { mutableStateOf(ScaleChoice.PENTATONIC) }
     val chord = chords[bar]
     val upcoming = chords[(bar + 1) % chords.size]
     val aiming = idea == PracticeIdea.AIM
+    val filling = idea == PracticeIdea.FILL
+    // The change the fill leads into: from this bar, or from the quiet 4th bar.
+    val fillFrom = if (fillMode == FillMode.FOURTH_BAR) bar / 4 * 4 + 3 else bar
+    val fillInto = chords[(fillFrom + 1) % chords.size]
+    val fill = remember(key, choice, fillInto, filling) {
+        if (filling) Fills.example(key, choice, fillInto).withIndex().associate { (i, spot) -> (spot.string to spot.fret) to i + 1 } else emptyMap()
+    }
 
     Text(
         when (idea) {
             PracticeIdea.LAND -> "Play only the ringed notes. They are the notes of the chord playing now, so they always fit. When the chord changes, the rings move. Follow them."
             PracticeIdea.AIM -> "In the ${aimWindow.label} before a change, the next chord's notes appear. Teal notes are in both chords, so they're the smoothest place to cross over. Hold one through the change and hear it fit both."
-            PracticeIdea.FILL -> ""
+            PracticeIdea.FILL -> if (fillMode == FillMode.BEAT_FOUR)
+                "Strum the chord for three beats. On beat 4 the backing drops out: play two or three notes, and end on a note of the next chord. Here's one to start with, then make up your own."
+            else
+                "Strum along for three bars. In the 4th bar the backing drops out: play a short riff, and end on a note of the chord that comes back in. Here's one to start with, then make up your own."
         },
         style = MaterialTheme.typography.bodyMedium, color = PickAndPenColours.text.copy(alpha = 0.85f),
     )
@@ -231,10 +259,14 @@ internal fun PracticeNeck(
             showNext = aiming,
             onTap = sound::playNote,
             extraNotes = if (aiming) aimingAt?.notes.orEmpty() else emptyList(),
+            numbered = fill,
         )
         Spacer(Modifier.height(10.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-            if (aiming && upcoming.symbol != chord.symbol) {
+            if (filling) {
+                LegendItem(PickAndPenColours.tonic, Ring.NONE, "Root (${key.tonic.name})")
+                NumberedLegend("A fill to try, in order, into ${fillInto.shortSymbol}")
+            } else if (aiming && upcoming.symbol != chord.symbol) {
                 LegendItem(NoteColour, Ring.BOTH, "In ${chord.shortSymbol} and ${upcoming.shortSymbol}")
                 LegendItem(NoteColour, Ring.NOW, "${chord.shortSymbol} only")
                 LegendItem(NoteColour, Ring.NEXT, "${upcoming.shortSymbol} only")
@@ -247,6 +279,15 @@ internal fun PracticeNeck(
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ScaleChoice.entries.forEach { option -> ScaleChip(option.title, option == choice) { choice = option } }
+        }
+    }
+    if (filling) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Fill on", style = MaterialTheme.typography.bodyMedium, color = PickAndPenColours.text, modifier = Modifier.weight(1f))
+            FillMode.entries.forEach { mode ->
+                Spacer(Modifier.width(6.dp))
+                ScaleChip(mode.label, mode == fillMode) { onFillMode(mode) }
+            }
         }
     }
     if (aiming) {
@@ -285,6 +326,29 @@ internal fun BeatStrip(beat: Int?, labels: List<String>, trailing: String? = nul
         if (trailing != null) {
             Text(trailing, style = MaterialTheme.typography.labelMedium, color = PickAndPenColours.third, modifier = Modifier.padding(start = 4.dp))
         }
+    }
+}
+
+/** Strum, strum, strum, fill: where the gap is, with the beat (or bar) sounding now lit. */
+@Composable
+internal fun FillStrip(mode: FillMode, bar: Int, beat: Int?) {
+    when (mode) {
+        FillMode.BEAT_FOUR -> BeatStrip(beat, listOf("1 strum", "2 strum", "3 strum", "4 fill"), emphasise = 3)
+        FillMode.FOURTH_BAR -> BeatStrip(if (beat == null) null else bar % 4, listOf("Bar 1", "Bar 2", "Bar 3", "Bar 4 fill"), emphasise = 3)
+    }
+}
+
+/** A small "1 2 3" and what the numbers mean. */
+@Composable
+internal fun NumberedLegend(text: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        (1..Fills.LENGTH).forEach { n ->
+            Box(Modifier.size(16.dp).clip(CircleShape).background(PickAndPenColours.accent), contentAlignment = Alignment.Center) {
+                Text("$n", style = MaterialTheme.typography.labelSmall, color = PickAndPenColours.onAccent)
+            }
+        }
+        Spacer(Modifier.width(2.dp))
+        LegendText(text)
     }
 }
 
