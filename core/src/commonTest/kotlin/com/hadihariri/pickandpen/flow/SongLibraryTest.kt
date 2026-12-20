@@ -2,6 +2,7 @@ package com.hadihariri.pickandpen.flow
 
 import com.hadihariri.pickandpen.song.Feel
 import com.hadihariri.pickandpen.song.StarterProgressions
+import com.hadihariri.pickandpen.storage.SongLibrary
 import com.hadihariri.pickandpen.storage.SongRepository
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -109,10 +110,16 @@ class SongLibraryTest {
     fun `the old single song migrates into a list of one`() {
         val vm = vm()
         vm.chooseFeel(Feel.EPIC)
-        val library = SongRepository.migrate(vm.state.value)
+        val library = SongRepository.migrate(vm.state.value, now = 5_000)
         assertEquals(1, library.songs.size)
         assertEquals("Untitled in ${Feel.EPIC.key.name}", library.songs.single().name)
+        assertEquals(5_000, library.songs.single().updatedAt)
         assertEquals(library.songs.single().id, library.currentId)
+    }
+
+    @Test
+    fun `an old song that was never started doesn't move over`() {
+        assertEquals(SongLibrary(), SongRepository.migrate(FlowState(), now = 5_000))
     }
 }
 
@@ -121,23 +128,26 @@ class SongSummaryTest {
 
     @Test
     fun `when it was edited`() {
-        assertEquals("today", SongSummary.whenEdited(0, day - 1))
-        assertEquals("yesterday", SongSummary.whenEdited(0, day))
-        assertEquals("3 days ago", SongSummary.whenEdited(0, 3 * day))
-        assertEquals("2 weeks ago", SongSummary.whenEdited(0, 15 * day))
+        val t = 1000 * day
+        assertEquals("today", SongSummary.whenEdited(t, t + day - 1))
+        assertEquals("yesterday", SongSummary.whenEdited(t, t + day))
+        assertEquals("3 days ago", SongSummary.whenEdited(t, t + 3 * day))
+        assertEquals("2 weeks ago", SongSummary.whenEdited(t, t + 15 * day))
+        assertEquals("earlier", SongSummary.whenEdited(0, t))
     }
 
     @Test
     fun `a loop and a song read differently`() {
-        val vm = FlowViewModel(now = { 0 })
+        val t = 1000 * day
+        val vm = FlowViewModel(now = { t })
         vm.chooseFeel(Feel.SAD)
         val verse = StarterProgressions.forFeel(Feel.SAD).first()
         vm.chooseProgression(verse)
         vm.changeTempo(70)
         val loop = vm.library.value.current!!
         assertEquals("Sad · Am F C G · 70 BPM", SongSummary.detail(loop))
-        assertEquals("Loop · landing on the chord · today", SongSummary.status(loop, 0))
+        assertEquals("Loop · landing on the chord · today", SongSummary.status(loop, t))
         vm.chooseChorus(com.hadihariri.pickandpen.song.ChorusSuggestions.forVerse(verse, Feel.SAD).first())
-        assertEquals("Song · 2 parts · 16 bars · yesterday", SongSummary.status(vm.library.value.current!!, day))
+        assertEquals("Song · 2 parts · 16 bars · yesterday", SongSummary.status(vm.library.value.current!!, t + day))
     }
 }

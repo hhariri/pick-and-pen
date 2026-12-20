@@ -1,5 +1,7 @@
 package com.hadihariri.pickandpen.storage
 
+import kotlin.time.Clock
+
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
@@ -43,7 +45,7 @@ class SongRepository(private val dataStore: DataStore<Preferences>) {
         val prefs = dataStore.data.first()
         prefs[SONGS]?.let { text -> decode<SongLibrary>(text)?.let { return it } }
         val old = prefs[CURRENT_SONG]?.let { decode<FlowState>(it) } ?: return SongLibrary()
-        return migrate(old)
+        return migrate(old, Clock.System.now().toEpochMilliseconds())
     }
 
     suspend fun saveLibrary(library: SongLibrary) {
@@ -71,8 +73,12 @@ class SongRepository(private val dataStore: DataStore<Preferences>) {
 
         const val MIGRATED_ID = "migrated"
 
-        /** The one song older versions kept, as a library of one. */
-        fun migrate(old: FlowState, now: Long = 0): SongLibrary {
+        /**
+         * The one song older versions kept, as a library of one, stamped [now] (when it moved over:
+         * older versions didn't keep a time). A song that was never started moves as no song at all.
+         */
+        fun migrate(old: FlowState, now: Long): SongLibrary {
+            if (old.song.feel == null) return SongLibrary()
             val name = old.song.key?.let { "Untitled in ${it.name}" } ?: "Untitled"
             return SongLibrary(listOf(SavedSong(MIGRATED_ID, name, now, old)), MIGRATED_ID)
         }

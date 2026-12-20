@@ -29,8 +29,10 @@ object SongSummary {
         return "$shape · ${whenEdited(song.updatedAt, now)}"
     }
 
-    /** "today", "yesterday", "3 days ago", "2 weeks ago". */
+    /** "today", "yesterday", "3 days ago", "2 weeks ago". "earlier" when there's no time kept. */
     fun whenEdited(then: Long, now: Long): String {
+        // Songs moved over from older versions by an early build of the list were stamped 0 (1970).
+        if (then <= 0) return "earlier"
         val days = ((now - then).coerceAtLeast(0) / DAY).toInt()
         return when {
             days == 0 -> "today"
