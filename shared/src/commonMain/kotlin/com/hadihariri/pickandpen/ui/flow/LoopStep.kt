@@ -35,6 +35,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hadihariri.pickandpen.audio.Sound
 import com.hadihariri.pickandpen.flow.Ring
+import com.hadihariri.pickandpen.flow.ChordChange
+import com.hadihariri.pickandpen.audio.LoopInfo
+import com.hadihariri.pickandpen.settings.AimWindow
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.withFrameMillis
 import com.hadihariri.pickandpen.settings.Handedness
 import com.hadihariri.pickandpen.song.PracticeIdea
 import com.hadihariri.pickandpen.song.SongDraft
@@ -59,6 +64,8 @@ fun LoopStep(
     handedness: Handedness,
     onPractice: (PracticeIdea) -> Unit,
     onOpenSettings: () -> Unit,
+    aimWindow: AimWindow = AimWindow.LAST_BEAT,
+    onAimWindow: (AimWindow) -> Unit = {},
 ) {
     val key = song.key ?: return
     val loop = remember(song) { song.loopOnly() }
@@ -69,10 +76,12 @@ fun LoopStep(
     val looping by sound.looping.collectAsStateWithLifecycle()
     val isPlaying = started && looping != null
     val bar = (if (isPlaying) rememberCurrentBar(looping) else null) ?: 0
+    val beat = if (isPlaying) rememberCurrentBeat(looping) else null
     KeepScreenOn(isPlaying)
     DisposableEffect(Unit) { onDispose { sound.stop() } }
 
     val idea = song.practice
+    val aimingAt = ChordChange.aimingAt(chords, bar, inLastBeat = beat == 3, window = aimWindow, playing = isPlaying)
     val play = { sound.loop(chords, song.tempo, song.rhythm) }
 
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -85,6 +94,7 @@ fun LoopStep(
             onToggle = {
                 if (isPlaying) { started = false; sound.stop() } else { started = true; play() }
             },
+            beats = if (idea == PracticeIdea.AIM) { { BeatStrip(beat, labels = listOf("1", "2", "3", "4"), trailing = chords[(bar + 1) % chords.size].shortSymbol + " next", emphasise = 3.takeIf { aimWindow == AimWindow.LAST_BEAT }) } } else null,
         )
 
         SectionLabel("Try this")
@@ -94,10 +104,13 @@ fun LoopStep(
             key = key,
             chords = chords,
             bar = bar,
+            aimingAt = aimingAt,
             isPlaying = isPlaying,
             handedness = handedness,
             sound = sound,
             onOpenSettings = onOpenSettings,
+            aimWindow = aimWindow,
+            onAimWindow = onAimWindow,
         )
 
         idea.next?.let { next ->
@@ -108,9 +121,20 @@ fun LoopStep(
 
 /** The loop's chords as a strip, the bar playing now lit, with the play button underneath. */
 @Composable
-internal fun LoopPlayer(chords: List<Chord>, bar: Int, isPlaying: Boolean, status: String, onToggle: () -> Unit) {
+internal fun LoopPlayer(
+    chords: List<Chord>,
+    bar: Int,
+    isPlaying: Boolean,
+    status: String,
+    onToggle: () -> Unit,
+    beats: (@Composable () -> Unit)? = null,
+) {
     GlassPanel {
         ChordStrip(chords, if (isPlaying) bar else null)
+        if (beats != null) {
+            Spacer(Modifier.height(8.dp))
+            beats()
+        }
         Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             CircleButton(onClick = onToggle, size = 52.dp) { if (isPlaying) StopIcon() else PlayIcon() }
@@ -166,7 +190,8 @@ internal fun PracticeTabs(selected: PracticeIdea, onSelect: (PracticeIdea) -> Un
 }
 
 /**
- * What to try, and the neck to try it on. Land on the chord rings the chord playing now.
+ * What to try, and the neck to try it on. Land on the chord rings the chord playing now; Aim for the
+ * next also shows the next chord's notes just before a change.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -175,36 +200,102 @@ internal fun PracticeNeck(
     key: Key,
     chords: List<Chord>,
     bar: Int,
+    aimingAt: Chord?,
     isPlaying: Boolean,
     handedness: Handedness,
     sound: Sound,
     onOpenSettings: () -> Unit,
+    aimWindow: AimWindow,
+    onAimWindow: (AimWindow) -> Unit,
 ) {
     var choice by rememberSaveable { mutableStateOf(ScaleChoice.PENTATONIC) }
     val chord = chords[bar]
+    val upcoming = chords[(bar + 1) % chords.size]
+    val aiming = idea == PracticeIdea.AIM
 
     Text(
-        "Play only the ringed notes. They are the notes of the chord playing now, so they always fit. When the chord changes, the rings move. Follow them.",
+        when (idea) {
+            PracticeIdea.LAND -> "Play only the ringed notes. They are the notes of the chord playing now, so they always fit. When the chord changes, the rings move. Follow them."
+            PracticeIdea.AIM -> "In the ${aimWindow.label} before a change, the next chord's notes appear. Teal notes are in both chords, so they're the smoothest place to cross over. Hold one through the change and hear it fit both."
+            PracticeIdea.FILL -> ""
+        },
         style = MaterialTheme.typography.bodyMedium, color = PickAndPenColours.text.copy(alpha = 0.85f),
     )
     GlassPanel {
         NeckHeader(key, choice, handedness, onOpenSettings)
         Spacer(Modifier.height(10.dp))
         FretboardView(
-            key = key, choice = choice, chord = chord, next = null,
-            leftHanded = handedness == Handedness.LEFT, showNext = false, onTap = sound::playNote,
+            key = key, choice = choice, chord = chord,
+            next = if (aiming) aimingAt else null,
+            leftHanded = handedness == Handedness.LEFT,
+            showNext = aiming,
+            onTap = sound::playNote,
+            extraNotes = if (aiming) aimingAt?.notes.orEmpty() else emptyList(),
         )
         Spacer(Modifier.height(10.dp))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-            LegendItem(PickAndPenColours.tonic, Ring.NONE, "Root (${key.tonic.name})")
-            LegendItem(NoteColour, Ring.NOW, if (isPlaying) "In ${chord.shortSymbol}, playing now" else "In ${chord.shortSymbol}, the first chord")
-            LegendItem(NoteColour, Ring.NONE, "Rest of the scale")
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+            if (aiming && upcoming.symbol != chord.symbol) {
+                LegendItem(NoteColour, Ring.BOTH, "In ${chord.shortSymbol} and ${upcoming.shortSymbol}")
+                LegendItem(NoteColour, Ring.NOW, "${chord.shortSymbol} only")
+                LegendItem(NoteColour, Ring.NEXT, "${upcoming.shortSymbol} only")
+            } else {
+                LegendItem(PickAndPenColours.tonic, Ring.NONE, "Root (${key.tonic.name})")
+                LegendItem(NoteColour, Ring.NOW, if (isPlaying) "In ${chord.shortSymbol}, playing now" else "In ${chord.shortSymbol}, the first chord")
+                LegendItem(NoteColour, Ring.NONE, "Rest of the scale")
+            }
         }
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ScaleChoice.entries.forEach { option -> ScaleChip(option.title, option == choice) { choice = option } }
         }
     }
+    if (aiming) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Show the next chord for", style = MaterialTheme.typography.bodyMedium, color = PickAndPenColours.text, modifier = Modifier.weight(1f))
+            AimWindow.entries.forEach { window ->
+                Spacer(Modifier.width(6.dp))
+                ScaleChip(window.label, window == aimWindow) { onAimWindow(window) }
+            }
+        }
+    }
+}
+
+/** The beats of the bar, the one sounding now lit, with a note on the right such as "F next". */
+@Composable
+internal fun BeatStrip(beat: Int?, labels: List<String>, trailing: String? = null, emphasise: Int? = null) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        labels.forEachIndexed { i, label ->
+            val lit = i == beat
+            val marked = i == emphasise
+            Box(
+                Modifier.weight(1f).height(30.dp).clip(RoundedCornerShape(8.dp))
+                    .background(
+                        when {
+                            lit -> PickAndPenColours.accent
+                            marked -> PickAndPenColours.third.copy(alpha = 0.5f)
+                            else -> PickAndPenColours.faint
+                        },
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(label, style = MaterialTheme.typography.labelMedium,
+                    color = if (lit) PickAndPenColours.onAccent else PickAndPenColours.text.copy(alpha = 0.85f))
+            }
+        }
+        if (trailing != null) {
+            Text(trailing, style = MaterialTheme.typography.labelMedium, color = PickAndPenColours.third, modifier = Modifier.padding(start = 4.dp))
+        }
+    }
+}
+
+/** Which beat of the bar is sounding, 0 to 3, updated every frame. */
+@Composable
+internal fun rememberCurrentBeat(loop: LoopInfo?): Int? {
+    val beat by produceState<Int?>(initialValue = null, loop) {
+        if (loop == null) { value = null; return@produceState }
+        while (true) { withFrameMillis { value = loop.currentBeat() } }
+    }
+    return beat
 }
 
 @Composable

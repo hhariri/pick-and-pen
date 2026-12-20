@@ -15,6 +15,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hadihariri.pickandpen.audio.Sound
 import com.hadihariri.pickandpen.flow.FlowViewModel
 import com.hadihariri.pickandpen.flow.Step
+import com.hadihariri.pickandpen.settings.AimWindow
 import com.hadihariri.pickandpen.flow.displayName
 import com.hadihariri.pickandpen.settings.Handedness
 import com.hadihariri.pickandpen.theory.diatonicChords
@@ -33,6 +34,8 @@ fun FlowScreen(
     onOpenCircle: () -> Unit,
     handedness: Handedness = Handedness.RIGHT,
     showNextChord: Boolean = false,
+    aimWindow: AimWindow = AimWindow.LAST_BEAT,
+    onAimWindow: (AimWindow) -> Unit = {},
     onHome: (() -> Unit)? = null,
     /** Opens the Keys page that explains I, vi and bVII. Null hides the link. */
     onOpenNumbers: (() -> Unit)? = null,
@@ -82,6 +85,8 @@ fun FlowScreen(
                 handedness = handedness,
                 onPractice = viewModel::choosePractice,
                 onOpenSettings = onOpenSettings,
+                aimWindow = aimWindow,
+                onAimWindow = onAimWindow,
             )
             Step.SONG -> StructureStep(
                 song = state.song,

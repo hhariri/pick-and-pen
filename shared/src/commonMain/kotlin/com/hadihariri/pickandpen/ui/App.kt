@@ -76,6 +76,7 @@ fun App(storage: AppStorage) {
         // Which lessons you've finished and where you are in each, so Home knows what's next.
         val progress by storage.learning.progress.collectAsStateWithLifecycle(null)
         val openLesson = { lesson: LearnLesson -> navController.navigate(LessonRoute(lesson.id)) }
+        val appScope = rememberCoroutineScope()
         val openCompose = { navController.navigate(SongsRoute) { popUpTo(HomeRoute) } }
         val library by flowViewModel.library.collectAsStateWithLifecycle()
         val lastDeleted by flowViewModel.lastDeleted.collectAsStateWithLifecycle()
@@ -145,6 +146,8 @@ fun App(storage: AppStorage) {
                     sound = sound,
                     handedness = settings.handedness,
                     showNextChord = settings.showNextChord,
+                    aimWindow = settings.aimWindow,
+                    onAimWindow = { window -> appScope.launch { storage.settings.setAimWindow(window) } },
                     onOpenSettings = { navController.navigate(SettingsRoute) },
                     onOpenCircle = { navController.navigate(WhyRoute) },
                     onOpenNumbers = { navController.navigate(LessonRoute(Learn.keys.id, KEYS_NUMBERS_PAGE)) },

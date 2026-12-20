@@ -19,6 +19,9 @@ class SettingsRepositoryTest {
         repo.setGuitarSound(GuitarSound.FULL)
         assertEquals(GuitarSound.FULL, repo.settings.first().guitarSound)
         assertEquals(Handedness.LEFT, repo.settings.first().handedness)
+        assertEquals(AimWindow.LAST_BEAT, repo.settings.first().aimWindow)
+        repo.setAimWindow(AimWindow.LAST_BAR)
+        assertEquals(AimWindow.LAST_BAR, repo.settings.first().aimWindow)
         file.delete()
         Unit
     }

@@ -44,6 +44,12 @@ enum class PlaybackSpeed(val label: String, val description: String, val factor:
     }
 }
 
+/** On Your loop's Aim for the next, how early the next chord's notes show up before a change. */
+enum class AimWindow(val label: String) {
+    LAST_BEAT("last beat"),
+    LAST_BAR("last bar"),
+}
+
 /** Every setting in one place. Add a field here when a new setting comes along. */
 data class Settings(
     val handedness: Handedness = Handedness.RIGHT,
@@ -51,6 +57,8 @@ data class Settings(
     val playbackSpeed: PlaybackSpeed = PlaybackSpeed.NORMAL,
     /** On Play, also ring the next chord's notes (dashed) in the last beat before a change. Off by default. */
     val showNextChord: Boolean = false,
+    /** Aim for the next: show the next chord in the last beat before a change, or the whole last bar. */
+    val aimWindow: AimWindow = AimWindow.LAST_BEAT,
 )
 
 /**
@@ -71,6 +79,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
             playbackSpeed = prefs[PLAYBACK_SPEED]?.let { saved -> PlaybackSpeed.entries.firstOrNull { it.name == saved } }
                 ?: PlaybackSpeed.NORMAL,
             showNextChord = prefs[SHOW_NEXT_CHORD] ?: false,
+            aimWindow = prefs[AIM_WINDOW]?.let { saved -> AimWindow.entries.firstOrNull { it.name == saved } } ?: AimWindow.LAST_BEAT,
         )
     }
 
@@ -90,7 +99,12 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { it[SHOW_NEXT_CHORD] = show }
     }
 
+    suspend fun setAimWindow(window: AimWindow) {
+        dataStore.edit { it[AIM_WINDOW] = window.name }
+    }
+
     private companion object {
+        val AIM_WINDOW = stringPreferencesKey("aim_window")
         val HANDEDNESS = stringPreferencesKey("handedness")
         val GUITAR_SOUND = stringPreferencesKey("guitar_sound")
         val PLAYBACK_SPEED = stringPreferencesKey("playback_speed")

@@ -1,5 +1,6 @@
 package com.hadihariri.pickandpen.flow
 
+import com.hadihariri.pickandpen.settings.AimWindow
 import com.hadihariri.pickandpen.theory.Chord
 
 /**
@@ -20,6 +21,24 @@ object ChordChange {
             inNow -> Ring.NOW
             inNext && showNext -> Ring.NEXT
             else -> Ring.NONE
+        }
+    }
+
+    /**
+     * Aim for the next: the chord to show coming up, or null when there's nothing to show yet.
+     * It shows only before a real change (not A7 to A7), in the last beat or for the whole last bar.
+     * When the loop isn't playing, the next chord after the first is shown, so there's something to look at.
+     */
+    fun aimingAt(chords: List<Chord>, bar: Int, inLastBeat: Boolean, window: AimWindow, playing: Boolean = true): Chord? {
+        if (chords.isEmpty()) return null
+        val now = chords[bar % chords.size]
+        val next = chords[(bar + 1) % chords.size]
+        if (next.symbol == now.symbol) return null
+        return when {
+            !playing -> next
+            window == AimWindow.LAST_BAR -> next
+            inLastBeat -> next
+            else -> null
         }
     }
 

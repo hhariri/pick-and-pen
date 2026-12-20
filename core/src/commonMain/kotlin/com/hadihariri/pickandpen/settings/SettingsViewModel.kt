@@ -33,6 +33,10 @@ class SettingsViewModel(private val repository: SettingsRepository) : ViewModel(
         viewModelScope.launch { repository.setPlaybackSpeed(speed) }
     }
 
+    fun setAimWindow(window: AimWindow) {
+        viewModelScope.launch { repository.setAimWindow(window) }
+    }
+
     fun setShowNextChord(show: Boolean) {
         viewModelScope.launch { repository.setShowNextChord(show) }
     }

@@ -58,6 +58,7 @@ import com.hadihariri.pickandpen.song.SongDraft
 import com.hadihariri.pickandpen.theory.Chord
 import com.hadihariri.pickandpen.theory.Fretboard
 import com.hadihariri.pickandpen.theory.Key
+import com.hadihariri.pickandpen.theory.Note
 import com.hadihariri.pickandpen.theory.ScaleChoice
 import com.hadihariri.pickandpen.theory.notesFor
 import com.hadihariri.pickandpen.ui.PickAndPenColours
@@ -125,11 +126,27 @@ private val DotRadius = 12.dp
  * right-handed, then flipped for left-handers with `x = width - x`. One flip, in one place.
  */
 @Composable
-internal fun FretboardView(key: Key, choice: ScaleChoice, chord: Chord, next: Chord?, leftHanded: Boolean, showNext: Boolean, onTap: (Int) -> Unit) {
+internal fun FretboardView(
+    key: Key,
+    choice: ScaleChoice,
+    chord: Chord,
+    next: Chord?,
+    leftHanded: Boolean,
+    showNext: Boolean,
+    onTap: (Int) -> Unit,
+    /** Notes to show even though they're outside the scale, e.g. the next chord's when aiming for it. */
+    extraNotes: List<Note> = emptyList(),
+    /** Numbered notes, e.g. a fill to try: each spot's number, from 1. */
+    numbered: Map<Pair<Int, Int>, Int> = emptyMap(),
+) {
     val frets = Fretboard.FRETS
     val width = OpenWidth + FretWidth * frets
     val height = TopPad + StringGap * (Fretboard.TUNING.size - 1) + BottomPad
     val spots = remember(key, choice) { Fretboard.spots(key.notesFor(choice), key.tonic) }
+    val outside = remember(spots, extraNotes) {
+        val inScale = spots.map { it.note.pitchClass }.toSet()
+        Fretboard.spots(extraNotes.filter { it.pitchClass !in inScale }, key.tonic)
+    }
     val chordPitches = remember(chord) { chord.notes.map { it.pitchClass }.toSet() }
     val textMeasurer = rememberTextMeasurer()
     val scroll = rememberScrollState()
@@ -195,8 +212,23 @@ internal fun FretboardView(key: Key, choice: ScaleChoice, chord: Chord, next: Ch
             }
             // The notes.
             val noteStyle = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            for (spot in outside) {
+                val centre = Offset(flip(xForFret(spot.fret)), yForString(spot.string))
+                drawCircle(PickAndPenColours.backdropBottom, DotRadius.toPx(), centre)
+                drawCircle(PickAndPenColours.subtleText, DotRadius.toPx(), centre, style = Stroke(1.dp.toPx()))
+                drawRing(ChordChange.ring(spot.note.pitchClass, chord, next, showNext), centre, DotRadius.toPx() + 3.dp.toPx(), 2.dp.toPx())
+                val label = textMeasurer.measure(spot.note.name, noteStyle.copy(color = PickAndPenColours.text))
+                drawText(label, topLeft = centre - Offset(label.size.width / 2f, label.size.height / 2f))
+            }
             for (spot in spots) {
                 val centre = Offset(flip(xForFret(spot.fret)), yForString(spot.string))
+                val number = numbered[spot.string to spot.fret]
+                if (number != null) {
+                    drawCircle(PickAndPenColours.accent, DotRadius.toPx() + 2.dp.toPx(), centre)
+                    val label = textMeasurer.measure(number.toString(), noteStyle.copy(color = PickAndPenColours.onAccent, fontSize = 13.sp))
+                    drawText(label, topLeft = centre - Offset(label.size.width / 2f, label.size.height / 2f))
+                    continue
+                }
                 val fill = if (spot.isRoot) PickAndPenColours.tonic else NoteColour
                 drawCircle(fill, DotRadius.toPx(), centre)
                 drawRing(ChordChange.ring(spot.note.pitchClass, chord, next, showNext), centre, DotRadius.toPx() + 3.dp.toPx(), 2.dp.toPx())

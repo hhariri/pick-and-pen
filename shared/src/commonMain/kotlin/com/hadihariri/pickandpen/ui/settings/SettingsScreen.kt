@@ -135,19 +135,8 @@ fun SettingsContent(
             Spacer(Modifier.height(12.dp))
             Text(settings.playbackSpeed.description, style = MaterialTheme.typography.bodyMedium, color = PickAndPenColours.text)
         }
-        Spacer(Modifier.height(14.dp))
-        GlassPanel {
-            SectionLabel(ChordChange.SETTING_TITLE)
-            Spacer(Modifier.height(6.dp))
-            Text(ChordChange.SETTING_TEXT, style = MaterialTheme.typography.bodyMedium, color = PickAndPenColours.subtleText)
-            Spacer(Modifier.height(14.dp))
-            SegmentedChoice(
-                options = listOf(false, true),
-                selected = settings.showNextChord,
-                label = { if (it) "On" else "Off" },
-                onSelect = onShowNextChord,
-            )
-        }
+        // The next chord's notes moved out of Settings: Your loop's Aim for the next shows them,
+        // and picks how early (last beat or last bar) right there.
         Spacer(Modifier.height(14.dp))
         GlassPanel {
             Row(verticalAlignment = Alignment.CenterVertically) {
