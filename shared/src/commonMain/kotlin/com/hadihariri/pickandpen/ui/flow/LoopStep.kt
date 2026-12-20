@@ -1,5 +1,13 @@
 package com.hadihariri.pickandpen.ui.flow
 
+import androidx.compose.ui.text.font.FontWeight
+
+import androidx.compose.ui.text.SpanStyle
+
+import androidx.compose.ui.text.withStyle
+
+import androidx.compose.ui.text.buildAnnotatedString
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -160,7 +168,11 @@ internal fun LoopPlayer(
     }
 }
 
-/** One cell per bar. Long loops wrap onto more rows of four. */
+/**
+ * One cell per bar, each chord's notes under its name, so you learn what each chord is made of.
+ * While it plays, the next chord's notes that it shares with this one turn teal. Long loops wrap
+ * onto more rows of four.
+ */
 @Composable
 internal fun ChordStrip(chords: List<Chord>, current: Int?) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -168,13 +180,27 @@ internal fun ChordStrip(chords: List<Chord>, current: Int?) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 row.forEach { (i, chord) ->
                     val lit = i == current
-                    Box(
-                        Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(12.dp))
+                    val sharedWithNow = if (current != null && i == current + 1) ChordChange.shared(chord, chords[current]) else emptySet()
+                    val colour = if (lit) PickAndPenColours.onAccent else PickAndPenColours.text.copy(alpha = 0.85f)
+                    Column(
+                        Modifier.weight(1f).height(64.dp).clip(RoundedCornerShape(12.dp))
                             .background(if (lit) PickAndPenColours.accent else PickAndPenColours.faint),
-                        contentAlignment = Alignment.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
                     ) {
-                        Text(chord.shortSymbol, style = MaterialTheme.typography.titleLarge,
-                            color = if (lit) PickAndPenColours.onAccent else PickAndPenColours.text.copy(alpha = 0.85f))
+                        Text(chord.shortSymbol, style = MaterialTheme.typography.titleLarge, color = colour)
+                        Text(
+                            buildAnnotatedString {
+                                ChordChange.names(chord).forEachIndexed { n, name ->
+                                    if (n > 0) append(" ")
+                                    if (name in sharedWithNow) withStyle(SpanStyle(color = PickAndPenColours.third, fontWeight = FontWeight.Bold)) { append(name) }
+                                    else append(name)
+                                }
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (lit) PickAndPenColours.onAccent.copy(alpha = 0.75f) else PickAndPenColours.subtleText,
+                            maxLines = 1,
+                        )
                     }
                 }
                 repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
