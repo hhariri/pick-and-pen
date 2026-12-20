@@ -178,8 +178,6 @@ object Music {
     fun sharedText(now: Chord, next: Chord): String? = ChordChange.sharedText(now, next)
     fun nextNotesLabel(next: Chord): String = ChordChange.nextLabel(next)
     fun nextLegend(next: Chord): String = ChordChange.nextLegend(next)
-    val nextChordSettingTitle: String get() = ChordChange.SETTING_TITLE
-    val nextChordSettingText: String get() = ChordChange.SETTING_TEXT
     val bothLegend: String get() = ChordChange.BOTH_LEGEND
     val changeTip: String get() = ChordChange.TIP
 
@@ -307,6 +305,10 @@ data class FretSpot(
     val inNext: Boolean = false,
     /** In this chord and the next, in the last beat before the change: a teal ring. */
     val inBoth: Boolean = false,
+    /** Outside the scale, shown only because the next chord has it: an empty dot. */
+    val outside: Boolean = false,
+    /** Its place in a fill to try, from 1, or null. */
+    val number: Int? = null,
 )
 
 /** One slice of the circle of fifths: a major key and its relative minor. Position 0 is C, at the top. */

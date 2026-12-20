@@ -8,6 +8,8 @@ import com.hadihariri.pickandpen.audio.SampleFiles
 import com.hadihariri.pickandpen.flow.FlowState
 import com.hadihariri.pickandpen.flow.FlowViewModel
 import com.hadihariri.pickandpen.settings.Settings
+import com.hadihariri.pickandpen.storage.SavedSong
+import com.hadihariri.pickandpen.storage.SongLibrary
 import com.hadihariri.pickandpen.settings.SettingsViewModel
 import com.hadihariri.pickandpen.storage.AppStorage
 import kotlinx.cinterop.ByteVar
@@ -59,6 +61,14 @@ class PickAndPenApp {
     fun watchFlow(onChange: (FlowState) -> Unit): Watching = watch(flow.state, onChange)
 
     fun watchSettings(onChange: (Settings) -> Unit): Watching = watch(settings.settings, onChange)
+
+    fun currentLibrary(): SongLibrary = flow.library.value
+
+    /** Your songs and which one is open, now and after every change. */
+    fun watchLibrary(onChange: (SongLibrary) -> Unit): Watching = watch(flow.library, onChange)
+
+    /** The song you just deleted, while Undo can still bring it back; null otherwise. */
+    fun watchLastDeleted(onChange: (SavedSong?) -> Unit): Watching = watch(flow.lastDeleted, onChange)
 
     /** What's looping (null when nothing is), so screens can light up the bar that's playing. */
     fun watchLoop(onChange: (LoopInfo?) -> Unit): Watching = watch(sound.looping, onChange)
