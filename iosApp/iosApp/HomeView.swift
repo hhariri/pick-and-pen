@@ -40,9 +40,10 @@ struct HomeView: View {
                               status: progress.status(lesson: lessons[3]), done: progress.isDone(lesson: lessons[3])) { open(.lesson(lessons[3].id)) }
                 )
                 skillRow(
+                    SkillCard(symbol: "chart.bar", title: "Scales", blurb: "Where the good notes live", colour: Stage.third),
                     SkillCard(symbol: "music.note.list", title: "Compose", blurb: "Put what you know into a real song", colour: Stage.fifth,
-                              status: PickAndPenCore.Progress.companion.COMPOSE_STATUS) { open(.compose) },
-                    SkillCard(symbol: "chart.bar", title: "Scales", blurb: "Where the good notes live", colour: Stage.third)
+                              status: PickAndPenCore.Progress.companion.COMPOSE_STATUS) { open(.compose) }
+
                 )
                 HStack(alignment: .top, spacing: 10) {
                     SkillCard(symbol: "arrow.up.right", title: "Bends", blurb: "Hit the right pitch every time", colour: Stage.flatSeventh)
