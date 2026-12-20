@@ -76,11 +76,11 @@ fun FlowScreen(
                 onProgressionChosen = viewModel::chooseProgression,
                 onOpenNumbers = onOpenNumbers,
             )
-            Step.LOOP -> PlayStep(
-                song = state.song.loopOnly(),
+            Step.LOOP -> LoopStep(
+                song = state.song,
                 sound = sound,
                 handedness = handedness,
-                showNextChord = showNextChord,
+                onPractice = viewModel::choosePractice,
                 onOpenSettings = onOpenSettings,
             )
             Step.SONG -> StructureStep(

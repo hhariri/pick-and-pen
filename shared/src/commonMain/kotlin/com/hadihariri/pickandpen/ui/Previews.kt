@@ -107,6 +107,12 @@ fun LoopPreview() = PickAndPenTheme {
     FlowScreen(remember { songAtRhythm(Feel.SAD, PlayStyle.STRUM).apply { next() } }, SilentSound, {}, {})
 }
 
+@Preview(widthDp = 400, heightDp = 1150)
+@Composable
+fun LoopLeftHandedPreview() = PickAndPenTheme {
+    FlowScreen(remember { songAtRhythm(Feel.BLUESY, PlayStyle.STRUM).apply { next() } }, SilentSound, {}, {}, Handedness.LEFT)
+}
+
 // ---- Your songs ----
 
 private fun songsLibrary() = flowAt {
