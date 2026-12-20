@@ -92,11 +92,11 @@ fun HomeScreen(
             SkillCard(SkillIcon.KEYS, k.title, k.subtitle, PickAndPenColours.third, progress.status(k), progress.isDone(k), { onOpenLesson(k) }, Modifier.weight(1f).fillMaxHeight())
             SkillCard(SkillIcon.RHYTHM, "Rhythm", Learn.bars.subtitle, PickAndPenColours.flatThird, progress.status(Learn.bars), progress.isDone(Learn.bars), { onOpenLesson(Learn.bars) }, Modifier.weight(1f).fillMaxHeight())
         }
-        ComposeCard(songCount, carryOn, onCarryOn, onOpenCompose)
         Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             SkillCard(SkillIcon.SCALES, "Scales", "Where the good notes live", PickAndPenColours.third, null, false, null, Modifier.weight(1f).fillMaxHeight())
             SkillCard(SkillIcon.BENDS, "Bends", "Hit the right pitch every time", PickAndPenColours.flatSeventh, null, false, null, Modifier.weight(1f).fillMaxHeight())
         }
+        ComposeCard(songCount, carryOn, onCarryOn, onOpenCompose)
         Spacer(Modifier.height(8.dp))
     }
 }
