@@ -85,3 +85,12 @@ compose.desktop {
         mainClass = "com.hadihariri.pickandpen.MainKt"
     }
 }
+
+// Store screenshots: ./gradlew :shared:jvmTest --tests '*StoreScreenshots*' -Pscreenshots
+tasks.named<Test>("jvmTest") {
+    if (project.hasProperty("screenshots")) {
+        systemProperty("screenshots", "true")
+        systemProperty("screenshotsDir", rootProject.file("docs/store/screenshots").path)
+        outputs.upToDateWhen { false }
+    }
+}

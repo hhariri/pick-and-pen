@@ -46,3 +46,18 @@ guitar,chords,songwriting,intervals,learn guitar,left handed,progression,circle 
 
 - Privacy policy: https://hadihariri.com/pick-and-pen/privacy/
 - Source code: https://github.com/hhariri/pick-and-pen
+
+## Screenshots
+
+Eight screens in `docs/store/screenshots/`, one folder per store:
+
+- `google-play/`: 1080 x 1920, for phone screenshots on Google Play.
+- `app-store/`: 1320 x 2868, the 6.9-inch iPhone size App Store Connect asks for.
+
+They're drawn from the Compose screens, so they show the Android version. To make them again after the screens change:
+
+```
+./gradlew :shared:jvmTest --tests '*StoreScreenshots*' -Pscreenshots
+```
+
+The list of screens is in `shared/src/jvmTest/kotlin/com/hadihariri/pickandpen/store/StoreScreenshots.kt`.
