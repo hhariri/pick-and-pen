@@ -2,7 +2,7 @@
 
 Newest first. The text inside each block goes straight into the store's "What's new" box (Google Play allows 500 characters per language). Change the language tag if your store listing uses another one, such as en-US.
 
-## 0.1 (versionCode 1)
+## 0.1.0 (versionCode 1)
 
 ```
 <en-GB>

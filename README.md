@@ -212,5 +212,5 @@ Release bundles are signed with your upload key, which lives only on your Mac.
    keyAlias=upload
    keyPassword=...
    ```
-3. Raise `versionCode` in `androidApp/build.gradle.kts` for every upload after the first.
+3. Follow [docs/releasing.md](docs/releasing.md) for version numbers, release notes and tags.
 4. `./gradlew :androidApp:bundleRelease`, then upload `androidApp/build/outputs/bundle/release/androidApp-release.aab`.
