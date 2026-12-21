@@ -61,3 +61,10 @@ They're drawn from the Compose screens, so they show the Android version. To mak
 ```
 
 The list of screens is in `shared/src/jvmTest/kotlin/com/hadihariri/pickandpen/store/StoreScreenshots.kt`.
+
+## Icon and feature graphic
+
+- `docs/store/icon-512.png`: 512 x 512, the Google Play app icon.
+- `docs/store/feature-graphic.png`: 1024 x 500, the Google Play feature graphic.
+
+Both come from the app icon's chord shape. To redraw them: `python3 docs/store/make_store_art.py .`
