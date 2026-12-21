@@ -24,7 +24,8 @@ def gradient(w,h):
     return g
 # Icon: 512 x 512, drawn at 4x then scaled down.
 S=2048; icon=Image.new('RGBA',(S,S),BG+(255,)); chord(icon,6.0*S/1024,S/2,S/2)
-icon.convert('RGB').resize((512,512),Image.LANCZOS).save(out+'icon-512.png')
+# Google Play wants a 32-bit PNG (with an alpha channel), so keep it RGBA.
+icon.resize((512,512),Image.LANCZOS).save(out+'icon-512.png')
 # Feature graphic: 1024 x 500.
 F=2; W,H=1024*F,500*F
 g=gradient(W,H)
