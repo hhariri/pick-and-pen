@@ -1,6 +1,5 @@
 ---
 title: Pick & Pen privacy policy
-permalink: /privacy/
 ---
 
 # Pick & Pen privacy policy
