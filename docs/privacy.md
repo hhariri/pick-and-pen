@@ -20,7 +20,7 @@ The app keeps two things, both only on your device:
 - **Your settings.** Whether the fretboard is drawn left- or right-handed, and which guitar sound you picked.
 - **Your songs.** The feel, chords, rhythm, tempo and song parts you choose in Compose, plus your lesson progress.
 
-None of this is sent anywhere. The app doesn't connect to the internet to work, and it doesn't ask for any permissions (no microphone, contacts, location, camera or photos).
+None of this is sent anywhere. The app doesn't connect to the internet to work.
 
 If you uninstall the app, or clear its data, all of this is deleted. On the web version, it lives in your browser's local storage, and clearing your site data removes it.
 
