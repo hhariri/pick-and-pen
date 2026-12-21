@@ -5,7 +5,7 @@ Copy for Google Play and the App Store. Paste the text inside each block as it i
 ## Short description (Google Play, 80 characters max)
 
 ```
-Learn how guitar music works, then use it to write your own songs.
+Learn guitar theory and practise playing, then write songs of your own.
 ```
 
 ## Subtitle (App Store, 30 characters max)
@@ -17,7 +17,7 @@ Learn guitar, write songs
 ## Promotional text (App Store, 170 characters max)
 
 ```
-For guitarists who know a few chords. Short lessons on intervals, chords, keys and rhythm, then write your own song and take it into GarageBand.
+For guitarists who know a few chords. Learn how music works, practise it on the guitar, and write your own songs.
 ```
 
 ## Full description (Google Play 4,000 / App Store 4,000 characters max)
@@ -27,37 +27,13 @@ You know a few chords. Maybe you can strum along to a song or two. But when you 
 
 Pick & Pen is for that moment.
 
-It teaches you how guitar music fits together, so you can work things out yourself. Then you use what you've learned straight away, by writing your own songs.
+It teaches you how guitar music fits together, one small idea at a time, so you can work things out yourself. Every idea comes with sound, so you hear it before you read about it, and you can ask "why?" wherever you are.
 
-SHORT LESSONS YOU CAN HEAR
-Each lesson is a handful of pages to tap, listen to and look at. Nothing to pass or fail, and every idea comes with sound.
+Then you put it to use. You practise each idea on the guitar and use it straight away in songs you write yourself. When a song is ready, you can take it into GarageBand or any other music app and keep going.
 
-• Intervals: the distances every chord and scale is built from, and how the strings connect.
-• Chords: take open E apart, see what each note does, then build your own shapes and let the app name them.
-• Keys: how a key picks its notes and its chords.
-• Bars and beats: count beats and bars, the way songs are measured.
+There's nothing to pass or fail. The aim is that one day you won't need the app at all.
 
-WRITE YOUR OWN SONG
-Compose walks you from "I want to write something sad" to a song idea you can play and keep.
-
-• Pick a feel: sad, bluesy, uplifting or epic. It sets a starting key and tempo, and you can change both.
-• Pick your chords from progressions that suit the feel, each with a line on why it works.
-• Pick a rhythm: strum or fingerpick, with patterns drawn as strum arrows or a simple tab.
-• Play over your loop with the fretboard showing which notes fit, and the notes of the current chord ringed. Three ideas to try: land on the chord, aim for the next one, and fill the gap.
-• Grow it into a song with verses, choruses and any other parts you want, then play the whole thing through.
-• Take it away as a MIDI file (guitar, bass, tempo and section markers) and open it in GarageBand or any other music app.
-
-ALWAYS A "WHY?"
-At any point, tap Why? to see the circle of fifths focused on your song: your chords on the wheel, and a sentence on the job each one does.
-
-MADE FOR LEFT-HANDED PLAYERS TOO
-Every fretboard and chord chart follows your left- or right-handed setting.
-
-THE DETAILS
-• Three recorded acoustic guitars to choose from.
-• Your songs save as you go, and you can rename, copy and delete them.
-• Works offline. No accounts, no ads, no tracking.
-• Free and open source.
+Pick & Pen works for left- and right-handed players. It works offline, with no accounts, no ads and no tracking. It's free and open source.
 ```
 
 ## Keywords (App Store, 100 characters max, comma separated)
