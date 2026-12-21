@@ -198,3 +198,19 @@ Acoustic guitar samples (pick one in Settings) come from three soundfonts, as re
 They were converted to raw 16-bit mono at 32 kHz (`composeResources/files/guitar/<set>/`) and are shared under their original licences.
 
 Font: [Space Grotesk](https://github.com/floriankarsten/space-grotesk), SIL Open Font License 1.1 (see `docs/SpaceGrotesk-OFL.txt`).
+
+### Releasing to Google Play
+
+Release bundles are signed with your upload key, which lives only on your Mac.
+
+1. Make the key once (keep the file and passwords somewhere safe, such as your password manager):
+   `keytool -genkeypair -v -keystore ~/keys/pick-and-pen-upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000`
+2. Create `keystore.properties` in the repo root (it's gitignored):
+   ```
+   storeFile=/Users/<you>/keys/pick-and-pen-upload.jks
+   storePassword=...
+   keyAlias=upload
+   keyPassword=...
+   ```
+3. Raise `versionCode` in `androidApp/build.gradle.kts` for every upload after the first.
+4. `./gradlew :androidApp:bundleRelease`, then upload `androidApp/build/outputs/bundle/release/androidApp-release.aab`.

@@ -12,3 +12,8 @@ iosApp/**/xcuserdata/
 iosApp/build/
 *.xcworkspace/xcuserdata/
 iosApp/Configuration/Local.xcconfig
+
+# Android release signing (the upload key and its passwords stay on your Mac)
+keystore.properties
+*.jks
+*.keystore
