@@ -375,7 +375,6 @@ struct AddPartSheet: View {
                         model.sound.loop(chords: Music.shared.chords(progression: idea, key: key), tempo: song.tempo, pattern: song.rhythm)
                     }
                 }
-                suggestion(chords: "Build my own", why: "Pick chords from your key, one bar at a time.", selected: false, badge: "Soon", action: nil)
                 if let choice {
                     SectionLabel("How long")
                     LengthStepper(bars: bars, roundLength: choice.bars.count) { bars = $0 }
@@ -400,14 +399,10 @@ struct AddPartSheet: View {
         }
     }
 
-    private func suggestion(chords: String, why: String, selected: Bool, badge: String? = nil, action: (() -> Void)?) -> some View {
-        Button { action?() } label: {
+    private func suggestion(chords: String, why: String, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
             VStack(alignment: .leading, spacing: 4) {
-                HStack {
-                    Text(chords).font(AppFont.titleMedium).foregroundStyle(Stage.text)
-                    Spacer()
-                    if let badge { Text(badge).font(AppFont.labelMedium).foregroundStyle(Stage.subtleText) }
-                }
+                Text(chords).font(AppFont.titleMedium).foregroundStyle(Stage.text)
                 Text(why).font(AppFont.bodySmall).foregroundStyle(Stage.subtleText)
                     .fixedSize(horizontal: false, vertical: true)
                     .multilineTextAlignment(.leading)
@@ -417,10 +412,8 @@ struct AddPartSheet: View {
             .background(selected ? Stage.glassBorder : Stage.glass, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .strokeBorder(selected ? Stage.accent : Stage.glassBorder, lineWidth: selected ? 2 : 1))
-            .opacity(action == nil ? 0.55 : 1)
         }
         .buttonStyle(.plain)
-        .disabled(action == nil)
         .accessibilityAddTraits(selected ? [.isSelected] : [])
     }
 }

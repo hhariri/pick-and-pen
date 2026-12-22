@@ -39,10 +39,8 @@ struct HomeView: View {
                     SkillCard(symbol: "metronome", title: "Rhythm", blurb: lessons[3].subtitle, colour: Stage.flatThird,
                               status: progress.status(lesson: lessons[3]), done: progress.isDone(lesson: lessons[3])) { open(.lesson(lessons[3].id)) }
                 )
-                skillRow(
-                    SkillCard(symbol: "chart.bar", title: "Scales", blurb: "Where the good notes live", colour: Stage.third),
-                    SkillCard(symbol: "arrow.up.right", title: "Bends", blurb: "Hit the right pitch every time", colour: Stage.flatSeventh)
-                )
+                // Scales and Bends join here once they're built. Android shows them as "Soon", but the
+                // App Store doesn't accept placeholders for unfinished features.
                 composeCard
             }
             .padding(.horizontal, 20)

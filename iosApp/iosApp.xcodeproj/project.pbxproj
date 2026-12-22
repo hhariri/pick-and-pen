@@ -38,6 +38,7 @@
 		E4BB796ACDAB83DB19042703 /* CircleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7617C84BBC332361223C0C18 /* CircleView.swift */; };
 		F09284BB5C601F2CE083875E /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = CEE0D664FE8F96F412EB8903 /* Components.swift */; };
 		F0FFE66FFF6E2394F44471A5 /* IntervalsPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05A0D9D00D0DD2931CF194DC /* IntervalsPages.swift */; };
+		D1F7A6035B824E90C6A4D001 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = D1F7A6035B824E90C6A4D002 /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -75,6 +76,7 @@
 		EEC8933E35248BC58D44AB0C /* ChordChartView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChordChartView.swift; sourceTree = "<group>"; };
 		F6AEFB1E9C36EC0CD513E488 /* ExportStepView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportStepView.swift; sourceTree = "<group>"; };
 		FB63C3E1E31F726006524D30 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		D1F7A6035B824E90C6A4D002 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -154,6 +156,7 @@
 				B8D4FA204C3E7169F2A1B002 /* BarsPages.swift */,
 				C9E50B315D4F827A03B2C002 /* AboutView.swift */,
 				7555FF8C242A565B00829871 /* Info.plist */,
+				D1F7A6035B824E90C6A4D002 /* PrivacyInfo.xcprivacy */,
 				2152FB032600AC8F00CF470E /* iOSApp.swift */,
 				058557D7273AAEEB004C7B11 /* Preview Content */,
 			);
@@ -229,6 +232,7 @@
 			files = (
 				058557D9273AAEEB004C7B11 /* Preview Assets.xcassets in Resources */,
 				058557BB273AAA24004C7B11 /* Assets.xcassets in Resources */,
+				D1F7A6035B824E90C6A4D001 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
